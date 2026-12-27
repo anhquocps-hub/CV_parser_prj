@@ -65,10 +65,11 @@ export function buildAiInput(lines: TextLine[]): string {
     })
     .join("\n")
     .replace(ALL_EMAILS, "")
-    .replace(ALL_PHONES, "")
-    // A CV must not be able to close the block that marks it as data.
-    .replace(/<\s*\/?\s*cv\s*>/gi, "");
-  return `${INSTRUCTIONS}\n\n<cv>\n${text}\n</cv>`;
+    .replace(ALL_PHONES, "");
+  // A CV cannot close the block that marks it as data, because the name of the
+  // tag is new for each request.
+  const tag = `cv-${crypto.randomUUID()}`;
+  return `${INSTRUCTIONS}\n\n<${tag}>\n${text}\n</${tag}>`;
 }
 
 /** The AI may contradict itself. A stated end date wins over "current". */

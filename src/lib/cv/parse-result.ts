@@ -5,7 +5,7 @@ import { cvSchema } from "./schema";
 export const parseResultSchema = z.object({
   cv: cvSchema,
   source: z.enum(["ai", "rules"]),
-  /** The AI was asked but failed, so the rules were used instead. */
+  /** The AI failed or was not reliable, so the rules were used instead. */
   aiFailed: z.boolean(),
   /** Paths of fields the user should check, such as "experience.0.company". */
   needsReview: z.array(z.string()),
