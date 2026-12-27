@@ -59,6 +59,14 @@ describe("PDF to CV to PDF", () => {
     );
   });
 
+  it("keeps extra sections when the new PDF is read again", async () => {
+    const cv = readExpectedCv("english");
+    cv.extra = [
+      { id: "extra-1", title: "Certifications", items: ["Cloud Basics", "IELTS 7.0"] },
+    ];
+    expect(await parseLines(await exportLines(cv, "en"))).toEqual(cv);
+  });
+
   it("keeps every Vietnamese letter", async () => {
     const letters =
       "aàáảãạ ăằắẳẵặ âầấẩẫậ eèéẻẽẹ êềếểễệ iìíỉĩị oòóỏõọ ôồốổỗộ ơờớởỡợ uùúủũụ ưừứửữự yỳýỷỹỵ đ";

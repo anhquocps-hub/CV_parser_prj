@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createEmptyCv, type Cv } from "@/lib/cv/schema";
 import { loadCv, saveCv } from "@/lib/cv/storage";
 import { readExpectedCv } from "../fixtures/cv";
 
@@ -13,6 +14,14 @@ function createStore(initial?: string) {
 }
 
 describe("CV storage", () => {
+  it("reads a CV that was saved before extra sections existed", () => {
+    const old: Partial<Cv> = createEmptyCv();
+    delete old.extra;
+    const store = createStore();
+    store.setItem("cv-editor", JSON.stringify({ version: 1, cv: old }));
+    expect(loadCv(store)).toEqual(createEmptyCv());
+  });
+
   it("returns the CV that was saved", () => {
     const store = createStore();
     const cv = readExpectedCv("vietnamese");

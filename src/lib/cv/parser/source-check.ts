@@ -12,12 +12,12 @@ function toWords(text: string): string[] {
 }
 
 /** The spaces at both ends stop "IT" from matching inside "university". */
-function normalize(text: string): string {
+export function normalize(text: string): string {
   return ` ${toWords(text).join(" ")} `;
 }
 
 /** Every string in the CV with its path, except ids and unplaced text. */
-function listTexts(cv: Cv): { path: string; text: string }[] {
+export function listTexts(cv: object): { path: string; text: string }[] {
   const texts: { path: string; text: string }[] = [];
   const visit = (value: unknown, path: string) => {
     if (typeof value === "string") {
@@ -42,12 +42,28 @@ function readBothWays(lines: TextLine[]): string {
   return [...lines.map(lineText), ...[...columns.values()].flat()].join(" ");
 }
 
+/** Tells whether a text is a whole line of the PDF, apart from its number. */
+function createLineCheck(lines: TextLine[]) {
+  const clean = (text: string) => normalize(text.replace(/^\s*\d+[.):]?\s/, ""));
+  const texts = new Set(
+    lines.flatMap((line) => [
+      clean(lineText(line)),
+      ...line.cells.map((cell) => clean(cell.text)),
+    ]),
+  );
+  return (text: string) => texts.has(clean(text));
+}
+
 /** Paths of values that are not in the PDF, so the AI may have made them up. */
 export function findUnsupportedFields(cv: Cv, lines: TextLine[]): string[] {
   const source = normalize(readBothWays(lines));
+  const isLine = createLineCheck(lines);
   const sourceDates = new Set(lines.flatMap((line) => findDates(lineText(line))));
   return listTexts(cv)
     .filter(({ path, text }) => {
+      // Stricter than for other texts, so that the AI cannot name a section
+      // after some words from the middle of a sentence.
+      if (/^extra\.\d+\.title$/.test(path)) return !isLine(text);
       const isDate = /\.(?:startDate|endDate)$/.test(path);
       return isDate
         ? !sourceDates.has(text)

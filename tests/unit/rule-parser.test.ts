@@ -23,7 +23,9 @@ describe("parseWithRules", () => {
       line("Best student 2023"),
     ]);
     expect(cv.contact.fullName).toBe("Lan Tran");
-    expect(cv.unclassified).toEqual(["Awards", "Best student 2023"]);
+    expect(cv.extra).toEqual([
+      { id: "extra-1", title: "Awards", items: ["Best student 2023"] },
+    ]);
   });
 
   it("separates jobs that have no description", () => {

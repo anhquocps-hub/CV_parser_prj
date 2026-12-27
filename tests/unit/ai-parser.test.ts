@@ -97,19 +97,33 @@ describe("parseCv", () => {
     expect(cv.unclassified).toEqual(["TOEIC 800 (2021)"]);
   });
 
+  it("keeps extra sections, but drops lines that are already shown", async () => {
+    const answer = readExpectedCv("english");
+    answer.extra = [
+      { id: "1", title: "Awards", items: ["Open Web finalist", answer.summary] },
+      { id: "2", title: "About", items: [answer.summary] },
+    ];
+    fetchMock.mockResolvedValue(geminiResponse(answer));
+    const { extra } = await parseWithAi([line("Awards")], AI);
+    expect(extra).toEqual([
+      { id: "extra-1", title: "Awards", items: ["Open Web finalist"] },
+    ]);
+  });
+
   it("does not use a skill as the name of a group", async () => {
     const answer = readExpectedCv("english");
     answer.skills = [
       { id: "1", category: "Python", items: ["Django"] },
       { id: "2", category: "Docker", items: ["Git"] },
       { id: "3", category: "Tools", items: ["Figma"] },
+      { id: "4", category: "Redis, MySQL", items: [] },
     ];
     fetchMock.mockResolvedValue(geminiResponse(answer));
     const lines = [line("Python, Django"), line("Docker, Git"), line("Tools: Figma")];
     // The other sections are not in these lines, so only the skills matter.
     const { skills } = await parseWithAi(lines, AI);
     expect(skills.map(({ category, items }) => [category, items])).toEqual([
-      ["", ["Python", "Django", "Docker", "Git"]],
+      ["", ["Python", "Django", "Docker", "Git", "Redis", "MySQL"]],
       ["Tools", ["Figma"]],
     ]);
   });

@@ -11,6 +11,7 @@ const TITLES = {
     projects: "Dự án",
     present: "Hiện tại",
     role: "Vai trò",
+    extra: "Khác",
   },
   en: {
     summary: "Summary",
@@ -20,6 +21,7 @@ const TITLES = {
     projects: "Projects",
     present: "Present",
     role: "Role",
+    extra: "Other",
   },
 };
 
@@ -32,13 +34,16 @@ export interface LayoutEntry {
   bullets: string[];
 }
 
-/** Uses only one of `text`, `entries` and `groups`. */
+type MainKey = "summary" | "experience" | "education" | "skills" | "projects";
+
+/** Uses only one of `text`, `entries`, `groups` and `items`. */
 export interface LayoutSection {
-  key: "summary" | "experience" | "education" | "skills" | "projects";
+  key: MainKey | `extra-${string}`;
   title: string;
   text: string;
   entries: LayoutEntry[];
   groups: SkillGroup[];
+  items: string[];
 }
 
 export interface CvLayout {
@@ -63,16 +68,18 @@ export function buildLayout(source: Cv, language: CvLanguage): CvLayout {
     content: Partial<LayoutSection>,
   ): LayoutSection => ({
     key,
-    title: titles[key],
+    title: "",
     text: "",
     entries: [],
     groups: [],
+    items: [],
     ...content,
   });
 
   const sections = [
-    section("summary", { text: cv.summary }),
+    section("summary", { title: titles.summary, text: cv.summary }),
     section("experience", {
+      title: titles.experience,
       entries: cv.experience.map((job) => ({
         id: job.id,
         title: job.title || job.company,
@@ -85,6 +92,7 @@ export function buildLayout(source: Cv, language: CvLanguage): CvLayout {
       })),
     }),
     section("education", {
+      title: titles.education,
       entries: cv.education.map((entry) => ({
         id: entry.id,
         title: entry.school || entry.degree,
@@ -94,8 +102,9 @@ export function buildLayout(source: Cv, language: CvLanguage): CvLayout {
         bullets: entry.details,
       })),
     }),
-    section("skills", { groups: cv.skills }),
+    section("skills", { title: titles.skills, groups: cv.skills }),
     section("projects", {
+      title: titles.projects,
       entries: cv.projects.map((project) => ({
         id: project.id,
         title: project.name || project.role,
@@ -108,6 +117,9 @@ export function buildLayout(source: Cv, language: CvLanguage): CvLayout {
         bullets: project.bullets,
       })),
     }),
+    ...cv.extra.map(({ id, title, items }) =>
+      section(`extra-${id}`, { title: title || titles.extra, items }),
+    ),
   ];
 
   const { fullName, email, phone, location, links } = cv.contact;
@@ -116,8 +128,8 @@ export function buildLayout(source: Cv, language: CvLanguage): CvLayout {
     details: [email, phone, location].filter(Boolean).join("  |  "),
     links,
     sections: sections.filter(
-      ({ text, entries, groups }) =>
-        text !== "" || entries.length > 0 || groups.length > 0,
+      ({ text, entries, groups, items }) =>
+        text !== "" || [entries, groups, items].some((list) => list.length > 0),
     ),
   };
 }

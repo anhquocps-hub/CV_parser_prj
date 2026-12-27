@@ -19,6 +19,18 @@ describe("findUnsupportedFields", () => {
     expect(findUnsupportedFields(cv, lines)).toEqual([]);
   });
 
+  it("wants the name of an extra section to be a line of the PDF", () => {
+    const lines = [line("06 Outside the job"), line("Won awards at school")];
+    const extra = (title: string) => ({
+      ...createEmptyCv(),
+      extra: [{ id: "1", title, items: ["Won awards at school"] }],
+    });
+    expect(findUnsupportedFields(extra("Outside the job"), lines)).toEqual([]);
+    expect(findUnsupportedFields(extra("awards"), lines)).toEqual([
+      "extra.0.title",
+    ]);
+  });
+
   it("notices a changed month", async () => {
     const cv = readExpectedCv("english");
     cv.experience[1].startDate = "2024-10";
