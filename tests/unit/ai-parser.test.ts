@@ -78,6 +78,14 @@ describe("parseCv", () => {
     expect(cv.unclassified).toEqual(["TOEIC 800 (2021)"]);
   });
 
+  it("trusts an end date more than the current flag", async () => {
+    const answer = readExpectedCv("english");
+    answer.education[0].isCurrent = true;
+    fetchMock.mockResolvedValue(geminiResponse(answer));
+    const { cv } = await parseCv(await readSampleLines("english"), AI);
+    expect(cv.education[0].isCurrent).toBe(false);
+  });
+
   it.each([
     ["an overloaded server", () => new Response("", { status: 503 })],
     ["an answer with the wrong shape", () => geminiResponse({ contact: {} })],

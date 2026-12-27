@@ -42,11 +42,23 @@ export function findUnsupportedFields(cv: Cv, lines: TextLine[]): string[] {
 /** Lines of the PDF that are missing from the CV. */
 export function findMissingLines(cv: Cv, lines: TextLine[]): string[] {
   const headings = findHeadings(lines);
-  const known = new Set(
-    [...listTexts(cv).map(({ text }) => text), ...cv.unclassified].flatMap(
-      toWords,
-    ),
-  );
+  // Counts words instead of only knowing them: a school that is also an
+  // employer must appear twice, or one of the two entries was dropped.
+  const available = new Map<string, number>();
+  for (const text of [
+    ...listTexts(cv).map((item) => item.text),
+    ...cv.unclassified,
+  ]) {
+    for (const word of toWords(text)) {
+      available.set(word, (available.get(word) ?? 0) + 1);
+    }
+  }
+  const take = (word: string) => {
+    const count = available.get(word) ?? 0;
+    if (count > 0) available.set(word, count - 1);
+    return count > 0;
+  };
+
   return lines
     .filter((line) => !headings.has(line))
     .filter((line) => {
@@ -57,7 +69,7 @@ export function findMissingLines(cv: Cv, lines: TextLine[]): string[] {
         .join(" ")
         .replace(/^[^:]{1,20}:\s/, "");
       const words = toWords(text);
-      const found = words.filter((word) => known.has(word)).length;
+      const found = words.filter(take).length;
       return words.length > 0 && found / words.length < 0.6;
     })
     .map(lineText);
