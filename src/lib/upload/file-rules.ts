@@ -5,6 +5,8 @@ export type UploadErrorCode =
   | "too-large"
   | "no-text"
   | "unreadable"
+  | "too-long"
+  | "too-many-requests"
   | "network";
 
 export const UPLOAD_ERRORS: Record<
@@ -26,6 +28,14 @@ export const UPLOAD_ERRORS: Record<
   unreadable: {
     title: "Không mở được PDF này.",
     help: "Tệp có thể bị hỏng hoặc có mật khẩu. Hãy xuất lại PDF rồi thử lại.",
+  },
+  "too-long": {
+    title: "CV này quá dài.",
+    help: "Ứng dụng đọc được tối đa khoảng 10 trang. Hãy chọn tệp ngắn hơn.",
+  },
+  "too-many-requests": {
+    title: "Bạn đã phân tích quá nhiều lần.",
+    help: "Hãy đợi khoảng một phút rồi thử lại.",
   },
   network: {
     title: "Không phân tích được CV.",
