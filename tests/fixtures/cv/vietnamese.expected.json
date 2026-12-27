@@ -1,0 +1,63 @@
+{
+  "contact": {
+    "fullName": "NGUYỄN VĂN AN",
+    "email": "nguyenvanan@example.com",
+    "phone": "0900 000 002",
+    "location": "Quận 7, TP. Hồ Chí Minh",
+    "links": []
+  },
+  "summary": "Sinh viên năm cuối ngành Công nghệ thông tin, mong muốn trở thành lập trình viên backend. Có kinh nghiệm xây dựng API và làm việc với cơ sở dữ liệu quan hệ.",
+  "experience": [
+    {
+      "id": "experience-1",
+      "title": "Thực tập sinh Backend",
+      "company": "Công ty TNHH Giải pháp Số Hoa Sen",
+      "location": "",
+      "startDate": "2025-06",
+      "endDate": "",
+      "isCurrent": true,
+      "bullets": [
+        "Xây dựng API quản lý đơn hàng bằng Node.js và PostgreSQL.",
+        "Viết kiểm thử tự động, giúp giảm 30% số lỗi phát sinh sau mỗi lần phát hành phiên bản mới của hệ thống."
+      ]
+    },
+    {
+      "id": "experience-2",
+      "title": "Nhân viên hỗ trợ kỹ thuật",
+      "company": "Cửa hàng Máy tính Minh Tâm",
+      "location": "",
+      "startDate": "2024-03",
+      "endDate": "2025-05",
+      "isCurrent": false,
+      "bullets": ["Hướng dẫn khách hàng cài đặt và khắc phục sự cố phần mềm."]
+    }
+  ],
+  "education": [
+    {
+      "id": "education-1",
+      "school": "Trường Đại học Sông Xanh",
+      "degree": "Kỹ sư Công nghệ thông tin",
+      "startDate": "2022-09",
+      "endDate": "2026-06",
+      "isCurrent": false,
+      "details": ["Điểm trung bình: 8,2/10"]
+    }
+  ],
+  "skills": [
+    { "id": "skills-1", "category": "Lập trình", "items": ["Java", "JavaScript", "SQL"] },
+    { "id": "skills-2", "category": "Ngoại ngữ", "items": ["Tiếng Anh (TOEIC 750)"] }
+  ],
+  "projects": [
+    {
+      "id": "projects-1",
+      "name": "Ứng dụng Quản lý Thư viện",
+      "role": "Trưởng nhóm",
+      "link": "",
+      "startDate": "2024-09",
+      "endDate": "2024-12",
+      "isCurrent": false,
+      "bullets": ["Thiết kế cơ sở dữ liệu và phân công công việc cho nhóm 4 người."]
+    }
+  ],
+  "unclassified": []
+}
