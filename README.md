@@ -46,7 +46,7 @@ One Next.js app holds the React interface and the API. There is no database.
 ```mermaid
 flowchart TD
   PDF[PDF file] -->|pdf.js, in the browser| Lines[Text lines with layout]
-  Lines -->|POST /api/parse| Choice{User agreed to AI<br/>and a key is set?}
+  Lines -->|POST /api/parse| Choice{AI left on<br/>and a key is set?}
   Choice -->|yes| AI[Gemini, JSON output]
   AI --> Check[Zod schema and<br/>comparison with the PDF]
   Choice -->|no| Rules[Rule-based parser]
@@ -88,10 +88,10 @@ The whole app shares one data model,
 
 | Decision | Why | Cost |
 | --- | --- | --- |
-| AI parser with a rule-based fallback | AI copes better with unusual layouts. The rules keep the app working without a key, without consent or when Gemini fails. | Two parsers to maintain |
+| AI parser by default, rules as the fallback | AI copes better with unusual layouts, and the rules made many mistakes on a real CV. They keep the app working without a key or when Gemini fails. | Two parsers to maintain |
 | Read the PDF in the browser | Only the text is sent to the server, not the file, and Vercel's 4.5 MB request limit does not conflict with the 5 MB upload limit | The PDF library is downloaded by the user |
 | `gemini-3.5-flash-lite` | Answered in 2–3 seconds. Larger Flash models were overloaded or took over 40 seconds in most trials on the free tier. | A smaller model |
-| AI is off until the user agrees | Google may use free-tier content to improve its products. Email addresses and phone numbers are removed before sending. | One more choice for the user. Names and work history are still sent. |
+| AI is on, with a notice and a way to turn it off | Most users get the better result without a choice to make. Email addresses and phone numbers are removed before sending. | Names and work history go to Google, which may use free-tier content to improve its products |
 | Local Storage | No account, no cost, and no CVs stored on a server | The CV stays in one browser |
 | Schema and validation are separate | A CV with a mistyped email can still be shown, saved and fixed | Two sets of rules |
 | One text box per list, one item per line | Fast to edit, with few controls on a phone | No formatting inside an item |
@@ -132,8 +132,8 @@ protected, so a failing check blocks the merge. Vercel deploys every merge to
   app says so before the export.
 - The preview shows the same content as the PDF, but lines and pages can break
   elsewhere.
-- Accuracy has only been measured on CVs made for this project, not on a set of
-  real ones.
+- Accuracy has only been measured on CVs made for this project. The rule-based
+  parser made many mistakes on the one real CV it was tried on.
 - Scanned CVs are rejected, because there is no OCR.
 - If the AI swaps two real values, such as the dates of two jobs, the comparison
   does not notice. Hidden text in a PDF is read like normal text.

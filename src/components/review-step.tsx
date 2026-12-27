@@ -114,7 +114,8 @@ export function ReviewStep({
       {aiFailed && (
         <Notice>
           Không dùng được kết quả của Gemini, nên CV được phân tích bằng quy
-          tắc có sẵn.
+          tắc có sẵn và có thể sai nhiều hơn. Bạn có thể đợi vài phút rồi tải
+          CV lên lại.
         </Notice>
       )}
       {needsReview.length > 0 && (

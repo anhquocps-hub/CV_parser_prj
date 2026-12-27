@@ -27,7 +27,7 @@ export function UploadStep({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [useAi, setUseAi] = useState(false);
+  const [useAi, setUseAi] = useState(true);
   const [stage, setStage] = useState<ParseStage | null>(null);
   const [error, setError] = useState<UploadErrorCode | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -150,7 +150,7 @@ export function UploadStep({
           <span id="ai-help" className="mt-1 block text-sm text-slate-700">
             Họ tên và nội dung CV sẽ được gửi cho Google, và Google có thể dùng
             để cải thiện sản phẩm. Email và số điện thoại được bỏ ra trước khi
-            gửi. Nếu không chọn, ứng dụng phân tích bằng quy tắc có sẵn.
+            gửi. Nếu bỏ chọn, ứng dụng dùng quy tắc có sẵn và dễ xếp sai mục hơn.
           </span>
         </span>
       </label>
