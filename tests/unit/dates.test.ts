@@ -54,3 +54,13 @@ describe("findDates", () => {
     expect(findDates(text)).toEqual(expected);
   });
 });
+
+describe("two months that share a year", () => {
+  it("gives the year to both", () => {
+    expect(findDates("Jun – Sep 2023")).toEqual(["2023-06", "2023-09"]);
+    expect(takeDateRange("Intern Jun – Sep 2023")).toEqual({
+      range: { startDate: "2023-06", endDate: "2023-09", isCurrent: false },
+      rest: "Intern",
+    });
+  });
+});

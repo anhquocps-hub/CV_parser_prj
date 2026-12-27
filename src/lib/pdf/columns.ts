@@ -6,6 +6,8 @@ export interface PageColumns {
   left: TextItem[];
   /** Empty when the page has a single column. */
   right: TextItem[];
+  /** Full-width text below the columns. */
+  footer: TextItem[];
 }
 
 const MIN_ROWS = 5;
@@ -13,6 +15,8 @@ const MIN_TEXT_SHARE = 0.15;
 /** From this share on, a side is the main column. */
 const MAIN_TEXT_SHARE = 0.5;
 const EDGE_TOLERANCE = 30;
+/** A shorter side is part of a table, not a column. */
+const MIN_HEIGHT_SHARE = 1 / 3;
 
 function textLength(items: TextItem[]) {
   return items.reduce((sum, item) => sum + item.text.length, 0);
@@ -33,9 +37,29 @@ function isLeftAligned(items: TextItem[], isMain: boolean) {
   return rest.length / starts.length <= 0.3;
 }
 
+function heightOf(items: TextItem[]) {
+  const ys = items.map((item) => item.y);
+  return Math.max(...ys) - Math.min(...ys);
+}
+
+/** The part of the page between two crossing texts that holds the most text. */
+function findBody(items: TextItem[], crossing: TextItem[]) {
+  const limits = [Infinity, ...crossing.map((item) => item.y), -Infinity];
+  limits.sort((a, b) => b - a);
+  const parts = limits.slice(1).map((bottom, index) => {
+    const inside = items.filter(
+      (item) => item.y < limits[index] - 1 && item.y > bottom + 1,
+    );
+    return { inside, top: limits[index] };
+  });
+  return parts.reduce((best, part) =>
+    textLength(part.inside) > textLength(best.inside) ? part : best,
+  );
+}
+
 /**
  * Looks for an empty vertical strip with enough text on both sides. Text may
- * cross the strip only at the top of the page, where a CV has its header.
+ * cross the strip only above and below, in the header and footer of the page.
  */
 export function splitColumns(items: TextItem[], pageWidth: number): PageColumns {
   const total = textLength(items);
@@ -44,8 +68,7 @@ export function splitColumns(items: TextItem[], pageWidth: number): PageColumns 
 
   for (let x = pageWidth * 0.2; x <= pageWidth * 0.75; x += 2) {
     const crossing = items.filter((i) => i.x < x && i.x + i.width > x);
-    const headerBottom = Math.min(...crossing.map((item) => item.y));
-    const body = items.filter((item) => item.y < headerBottom - 1);
+    const { inside: body, top } = findBody(items, crossing);
     const bodyLength = textLength(body);
     if (bodyLength < total * 0.6) continue;
 
@@ -55,6 +78,7 @@ export function splitColumns(items: TextItem[], pageWidth: number): PageColumns 
       (side) =>
         textLength(side) >= bodyLength * MIN_TEXT_SHARE &&
         groupIntoRows(side).length >= MIN_ROWS &&
+        heightOf(side) >= heightOf(body) * MIN_HEIGHT_SHARE &&
         isLeftAligned(side, textLength(side) >= bodyLength * MAIN_TEXT_SHARE),
     );
     if (!isSplit) continue;
@@ -67,10 +91,12 @@ export function splitColumns(items: TextItem[], pageWidth: number): PageColumns 
       bodyLength > best.bodyLength ||
       (bodyLength === best.bodyLength && gap > best.gap)
     ) {
-      const header = items.filter((item) => !body.includes(item));
-      best = { columns: { header, left, right }, bodyLength, gap };
+      const outside = items.filter((item) => !body.includes(item));
+      const header = outside.filter((item) => item.y >= top - 1);
+      const footer = outside.filter((item) => item.y < top - 1);
+      best = { columns: { header, left, right, footer }, bodyLength, gap };
     }
   }
 
-  return best?.columns ?? { header: [], left: items, right: [] };
+  return best?.columns ?? { header: [], left: items, right: [], footer: [] };
 }

@@ -48,6 +48,23 @@ describe("parseCv", () => {
     expect(body).not.toContain("0900 000 002");
   });
 
+  it("sends dates that look like a phone number", async () => {
+    fetchMock.mockResolvedValue(geminiResponse(readExpectedCv("english")));
+    const lines = [line("Developer\t10.2024 – 02.2025"), line("+84 000 123 401")];
+    const { contact } = await parseWithAi(lines, AI);
+    const body = String(fetchMock.mock.calls[0][1]?.body);
+    expect(body).toContain("10.2024 – 02.2025");
+    expect(contact.phone).toBe("+84 000 123 401");
+  });
+
+  it("needs a word such as Present for a current entry", async () => {
+    const answer = readExpectedCv("english");
+    answer.projects[0] = { ...answer.projects[0], endDate: "", isCurrent: true };
+    fetchMock.mockResolvedValue(geminiResponse(answer));
+    const { projects } = await parseWithAi([line("MetricNest\t2025 Q1")], AI);
+    expect(projects[0].isCurrent).toBe(false);
+  });
+
   it("marks values that are not in the PDF", async () => {
     const invented = readExpectedCv("english");
     invented.experience[0].company = "Invented Corporation";

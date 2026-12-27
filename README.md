@@ -14,7 +14,8 @@ app without your own CV, use one of the fictional ones in
 ## Features
 
 - **Upload:** drag and drop or a file button, up to 5 MB, with a separate message
-  for a wrong format, a file that is too large and a scan without text.
+  for a wrong format, a file that is too large and a scan without text. Scanned
+  pages can be read by Gemini when the user agrees.
 - **Review:** contact details, summary, experience, education, skills and
   projects. Text that fits nowhere is shown as unclassified, not dropped.
 - **Edit:** add, remove, undo and reorder entries, with inline validation and
@@ -64,7 +65,7 @@ flowchart TD
 | `src/lib/cv` | CV schema, validation and storage |
 | `src/lib/cv/parser` | Both parsers and the comparison with the PDF |
 | `src/lib/export` | Content of the new CV and its PDF template |
-| `src/app/api` | `parse`, `export` and `health` endpoints |
+| `src/app/api` | `parse`, `read-images`, `export` and `health` endpoints |
 | `src/components` | The four steps: upload, review, edit, export |
 
 The whole app shares one data model,
@@ -74,7 +75,9 @@ The whole app shares one data model,
 
 1. **Read the layout.** A PDF stores pieces of text with coordinates, not
    paragraphs. The app rebuilds lines, separates two columns, and detects bullets
-   and wrapped sentences.
+   and wrapped sentences. Scanned pages have no text, so the app reports them and
+   offers to send them to Gemini as images. The lines that come back go through the
+   same steps as any other text.
 2. **Extract the fields.** Gemini returns JSON in the shape of the schema. The
    rule-based parser finds headings by keyword and by style, then splits entries
    using dates, bullets and emphasis.
@@ -89,9 +92,10 @@ The whole app shares one data model,
 | Decision | Why | Cost |
 | --- | --- | --- |
 | AI parser by default, rules as the fallback | AI copes better with unusual layouts, and the rules made many mistakes on a real CV. They keep the app working without a key or when Gemini fails. | Two parsers to maintain |
-| Read the PDF in the browser | Only the text is sent to the server, not the file, and Vercel's 4.5 MB request limit does not conflict with the 5 MB upload limit | The PDF library is downloaded by the user |
+| Read the PDF in the browser | Only the text is sent to the server, not the file (scanned pages are the exception), and Vercel's 4.5 MB request limit does not conflict with the 5 MB upload limit | The PDF library is downloaded by the user |
 | `gemini-3.5-flash-lite` | Answered in 2–3 seconds. Larger Flash models were overloaded or took over 40 seconds in most trials on the free tier. | A smaller model |
 | AI is on, with a notice and a way to turn it off | Most users get the better result without a choice to make. Email addresses and phone numbers are removed before sending. | Names and work history go to Google, which may use free-tier content to improve its products |
+| Ask before reading scanned pages | An image shows everything, including the email address and phone number that are normally removed | One more click, and one more request to Gemini |
 | Local Storage | No account, no cost, and no CVs stored on a server | The CV stays in one browser |
 | Schema and validation are separate | A CV with a mistyped email can still be shown, saved and fixed | Two sets of rules |
 | One text box per list, one item per line | Fast to edit, with few controls on a phone | No formatting inside an item |
@@ -102,7 +106,8 @@ The whole app shares one data model,
 - The Gemini key is only read on the server and is never part of the prompt.
 - The AI has no tools. An instruction hidden in a CV can at most change the parsed
   result, which the user reviews.
-- Each endpoint allows 10 requests per minute per IP address.
+- Each endpoint allows 10 requests per minute per IP address, or 5 for reading
+  images.
 
 ## Tests and CI/CD
 
@@ -134,7 +139,8 @@ protected, so a failing check blocks the merge. Vercel deploys every merge to
   elsewhere.
 - Accuracy has only been measured on CVs made for this project. The rule-based
   parser made many mistakes on the one real CV it was tried on.
-- Scanned CVs are rejected, because there is no OCR.
+- Text from scanned pages can contain wrong letters or digits. It cannot be
+  compared with the PDF, so the user is asked to check it. At most 4 pages are read.
 - If the AI swaps two real values, such as the dates of two jobs, the comparison
   does not notice. Hidden text in a PDF is read like normal text.
 - Request counts are kept in memory per server instance, so the limit is

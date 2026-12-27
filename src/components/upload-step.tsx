@@ -1,19 +1,25 @@
 "use client";
 
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import type { ParseResult } from "@/lib/cv/parse-result";
 import {
   checkFile,
   formatFileSize,
+  ScannedPagesError,
   UPLOAD_ERRORS,
   UploadError,
   type UploadErrorCode,
 } from "@/lib/upload/file-rules";
-import { parseFile, type ParseStage } from "@/lib/upload/parse-file";
+import {
+  parseFile,
+  type ParseOptions,
+  type ParseStage,
+  type UploadResult,
+} from "@/lib/upload/parse-file";
 import { Button } from "./button";
 
 const STAGE_TEXT: Record<ParseStage, string> = {
   reading: "Đang đọc PDF…",
+  scanning: "Gemini đang đọc trang ảnh…",
   analyzing: "Đang chia CV thành các mục…",
 };
 
@@ -21,7 +27,7 @@ export function UploadStep({
   onParsed,
   onResume,
 }: {
-  onParsed: (result: ParseResult) => void;
+  onParsed: (result: UploadResult) => void;
   /** Set when a saved CV exists. */
   onResume?: () => void;
 }) {
@@ -30,6 +36,7 @@ export function UploadStep({
   const [useAi, setUseAi] = useState(true);
   const [stage, setStage] = useState<ParseStage | null>(null);
   const [error, setError] = useState<UploadErrorCode | null>(null);
+  const [scan, setScan] = useState<ScannedPagesError | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
   // A file dropped next to the box would otherwise replace the whole page.
@@ -47,6 +54,7 @@ export function UploadStep({
     if (!next || stage) return;
     const problem = checkFile(next);
     setError(problem);
+    setScan(null);
     setFile(problem ? null : next);
   }
 
@@ -56,13 +64,15 @@ export function UploadStep({
     chooseFile(event.dataTransfer.files[0]);
   }
 
-  async function handleParse() {
+  async function handleParse(scans: ParseOptions["scans"] = "ask") {
     if (!file) return;
     setError(null);
+    setScan(null);
     try {
-      onParsed(await parseFile(file, useAi, setStage));
+      onParsed(await parseFile(file, { useAi, scans, onStage: setStage }));
     } catch (cause) {
-      setError(cause instanceof UploadError ? cause.code : "network");
+      if (cause instanceof ScannedPagesError) setScan(cause);
+      else setError(cause instanceof UploadError ? cause.code : "network");
       setStage(null);
     }
   }
@@ -156,7 +166,7 @@ export function UploadStep({
       </label>
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <Button disabled={!file || stage !== null} onClick={handleParse}>
+        <Button disabled={!file || stage !== null} onClick={() => handleParse()}>
           {error && file ? "Thử lại" : "Phân tích CV"}
         </Button>
         <p role="status" className="flex min-h-6 items-center gap-2">
@@ -177,6 +187,30 @@ export function UploadStep({
           <div className="rounded-xl border border-red-700 bg-red-50 p-4 text-red-900">
             <p className="font-semibold">{UPLOAD_ERRORS[error].title}</p>
             <p className="mt-1">{UPLOAD_ERRORS[error].help}</p>
+          </div>
+        )}
+        {scan && (
+          <div className="rounded-xl border border-red-700 bg-red-50 p-4 text-red-900">
+            <p className="font-semibold">
+              {scan.canSkip
+                ? `Trang ${scan.pages.join(", ")} là ảnh, không có chữ để đọc.`
+                : UPLOAD_ERRORS["no-text"].title}
+            </p>
+            <p className="mt-1">
+              {UPLOAD_ERRORS["no-text"].help} Bạn cũng có thể để Gemini đọc ảnh.
+              Khi đó Google nhận toàn bộ trang ảnh, kể cả email và số điện
+              thoại.
+            </p>
+            <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+              <Button onClick={() => handleParse("read")}>
+                Đọc ảnh bằng Gemini
+              </Button>
+              {scan.canSkip && (
+                <Button variant="secondary" onClick={() => handleParse("skip")}>
+                  Bỏ qua trang ảnh
+                </Button>
+              )}
+            </div>
           </div>
         )}
       </div>

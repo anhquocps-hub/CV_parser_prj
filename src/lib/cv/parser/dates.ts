@@ -29,6 +29,16 @@ const RANGE = new RegExp(
 /** One date alone, or in brackets at the end: "Churn Prediction (2022)". */
 const SINGLE = new RegExp(`^(${DATE})$|\\((${DATE})\\)$`, "iu");
 
+const SHARED_YEAR = new RegExp(
+  `${START}(${MONTH_NAME})\\.?(?=\\s*[-–—]\\s*${MONTH_NAME}\\.?\\s+(${YEAR}))`,
+  "giu",
+);
+
+/** "Jun – Sep 2023" becomes "Jun 2023 – Sep 2023". */
+function repeatYear(text: string): string {
+  return text.replace(SHARED_YEAR, "$1 $2");
+}
+
 /** Converts any supported date to "YYYY-MM", or "YYYY" without a month. */
 export function normalizeDate(text: string): string {
   const year = text.match(new RegExp(YEAR))?.[0];
@@ -45,15 +55,22 @@ export function normalizeDate(text: string): string {
 
 const ALL_DATES = new RegExp(`${START}(?:${DATE})${END}`, "giu");
 
+const PRESENT_WORD = new RegExp(`${START}(?:${PRESENT})${END}`, "iu");
+
+export function hasPresentWord(text: string): boolean {
+  return PRESENT_WORD.test(text);
+}
+
 /** Every date in the text, as "YYYY-MM" or "YYYY". */
 export function findDates(text: string): string[] {
-  return (text.match(ALL_DATES) ?? []).map(normalizeDate);
+  return (repeatYear(text).match(ALL_DATES) ?? []).map(normalizeDate);
 }
 
 /** Finds a date range and returns the text without it. */
 export function takeDateRange(
-  text: string,
+  original: string,
 ): { range: DateRange; rest: string } | null {
+  const text = repeatYear(original);
   const match = text.match(RANGE);
   if (!match) {
     const single = text.trim().match(SINGLE);

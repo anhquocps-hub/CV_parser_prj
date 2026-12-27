@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { formatDateRange } from "@/lib/cv/format";
-import type { ParseResult } from "@/lib/cv/parse-result";
+import type { UploadResult } from "@/lib/upload/parse-file";
 import { Button } from "./button";
 
 function Section({
@@ -40,12 +40,12 @@ export function ReviewStep({
   onEdit,
   onRestart,
 }: {
-  result: ParseResult;
+  result: UploadResult;
   replacesSavedCv: boolean;
   onEdit: () => void;
   onRestart: () => void;
 }) {
-  const { cv, source, aiFailed, needsReview } = result;
+  const { cv, source, aiFailed, needsReview, imagePages, skippedPages } = result;
   const { contact } = cv;
   const titleRef = useRef<HTMLHeadingElement>(null);
 
@@ -111,6 +111,18 @@ export function ReviewStep({
         </Button>
       </div>
 
+      {imagePages.length > 0 && (
+        <Notice>
+          Trang {imagePages.join(", ")} được Gemini đọc từ ảnh nên có thể sai
+          chữ hoặc số. Hãy so kỹ với CV gốc.
+        </Notice>
+      )}
+      {skippedPages.length > 0 && (
+        <Notice>
+          Trang {skippedPages.join(", ")} là ảnh và đã được bỏ qua, nên kết quả
+          thiếu nội dung của trang này.
+        </Notice>
+      )}
       {aiFailed && (
         <Notice>
           Không dùng được kết quả của Gemini, nên CV được phân tích bằng quy
