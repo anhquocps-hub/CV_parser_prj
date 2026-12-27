@@ -1,4 +1,5 @@
 import { lineText, type TextLine } from "@/lib/pdf/lines";
+import { JOB_TITLE, ORGANIZATION } from "./entries";
 
 export type SectionName =
   | "contact"
@@ -33,6 +34,7 @@ const KEYWORDS: Record<SectionName, string[]> = {
   education: [
     "education", "academic background", "educational background",
     "học vấn", "trình độ học vấn", "quá trình học tập", "giáo dục",
+    "trình độ chuyên môn",
   ],
   skills: [
     "skills", "technical skills", "key skills", "core skills", "soft skills",
@@ -42,8 +44,11 @@ const KEYWORDS: Record<SectionName, string[]> = {
     "ngoại ngữ",
   ],
   projects: [
-    "projects", "personal projects", "academic projects", "selected projects",
+    "project", "projects", "personal project", "personal projects",
+    "academic project", "project experiences", "portfolio", "academic projects", "selected projects",
     "side projects", "key projects", "project experience",
+    "kinh nghiệm dự án", "kinh nghiệm làm dự án", "dự án thực tế",
+    "dự án học tập", "dự án đã thực hiện", "các dự án đã thực hiện",
     "dự án", "dự án cá nhân", "các dự án", "dự án nổi bật", "dự án tiêu biểu",
     "dự án đã tham gia", "đồ án",
   ],
@@ -55,14 +60,31 @@ const KEYWORDS: Record<SectionName, string[]> = {
     "chứng chỉ", "giải thưởng", "danh hiệu và giải thưởng", "thành tích",
     "hoạt động", "hoạt động ngoại khóa", "sở thích", "người tham chiếu",
     "người giới thiệu", "thông tin thêm",
+    "bằng cấp", "bằng cấp và chứng chỉ",
   ],
 };
 
 const SECTIONS = Object.entries(KEYWORDS) as [SectionName, string[]][];
 
+/** Words that identify a section inside a longer heading. */
+const CORE_WORDS: [SectionName, RegExp][] = [
+  ["contact", /contact|liên hệ/],
+  ["summary", /summary|objective|about me|mục tiêu|giới thiệu/],
+  ["experience", /experience|employment|kinh nghiệm/],
+  ["education", /education|học vấn/],
+  ["skills", /skills?(?!\p{L})|k[ỹĩ] năng/u],
+  ["projects", /projects?(?!\p{L})|dự án|đồ án/u],
+  ["other", /certificat|award|activit|chứng chỉ|giải thưởng|hoạt động/],
+];
+
+/** Drops numbering such as "3." or "III.". */
+function cleanHeading(text: string) {
+  return text.normalize("NFC").replace(/^\s*(?:\d+|[IVX]+)[.):]\s*/, "");
+}
+
 /** Keeps letters only, so "E D U C A T I O N :" equals "education". */
 function compact(text: string) {
-  return text.normalize("NFC").toLowerCase().replace(/[^\p{L}]/gu, "");
+  return cleanHeading(text).toLowerCase().replace(/[^\p{L}]/gu, "");
 }
 
 const EXACT = new Map(
@@ -71,28 +93,90 @@ const EXACT = new Map(
   ),
 );
 
-/** Returns the section a line opens, or null when it is not a heading. */
-export function findHeading(
-  line: TextLine,
-  bodySize: number,
-): SectionName | null {
+/** The size of most of the text. */
+export function findBodySize(lines: TextLine[]): number {
+  const lengths = new Map<number, number>();
+  for (const line of lines) {
+    const size = Math.round(line.size * 2) / 2;
+    lengths.set(size, (lengths.get(size) ?? 0) + lineText(line).length);
+  }
+  return [...lengths].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0;
+}
+
+function findExact(line: TextLine): SectionName | null {
   const text = lineText(line);
-  if (text.length > 60 || line.bullet || line.continues) return null;
+  if (text.length > 60) return null;
+  // The wrapped end of a sentence can be a single word, such as "experience".
+  if (line.continues && /^\p{Ll}/u.test(text)) return null;
+  return EXACT.get(compact(text)) ?? null;
+}
 
-  const exact = EXACT.get(compact(text));
-  if (exact) return exact;
+/** The section whose word comes first: "Projects and activities" is projects. */
+function findCoreWord(text: string): SectionName | null {
+  const lower = cleanHeading(text).toLowerCase();
+  let first: { name: SectionName; index: number } | null = null;
+  for (const [name, pattern] of CORE_WORDS) {
+    const index = lower.search(pattern);
+    if (index >= 0 && (!first || index < first.index)) first = { name, index };
+  }
+  return first?.name ?? null;
+}
 
-  // Other wording, such as "Education and training", must also look like one.
-  const isUpperCase = text === text.toUpperCase() && /\p{L}/u.test(text);
-  const style =
-    Number(line.size > bodySize * 1.1) +
-    Number(line.emphasized) +
-    Number(isUpperCase);
-  if (style < 2 || /[.,\d]/.test(text)) return null;
+function isUpperCase(text: string) {
+  return text === text.toUpperCase() && /\p{L}/u.test(text);
+}
 
-  const lower = text.toLowerCase();
-  const match = SECTIONS.find(([, words]) =>
-    words.some((word) => lower.startsWith(`${word} `)),
+/**
+ * Finds the headings of a CV in two passes. The first knows common wordings.
+ * The second looks at how those headings are styled, and accepts other lines
+ * with the same style.
+ */
+export function findHeadings(lines: TextLine[]): Map<TextLine, SectionName> {
+  const bodySize = findBodySize(lines);
+  const styleOf = (line: TextLine) =>
+    [Math.round(line.size), line.emphasized, isUpperCase(lineText(line))].join();
+
+  const headings = new Map<TextLine, SectionName>();
+  const styles = new Map<string, number>();
+  for (const line of lines) {
+    const name = findExact(line);
+    if (!name) continue;
+    headings.set(line, name);
+    styles.set(styleOf(line), (styles.get(styleOf(line)) ?? 0) + 1);
+  }
+
+  for (const line of lines) {
+    const text = lineText(line);
+    const isLarge = line.size > bodySize * 1.1;
+    // Bold alone is not enough, because job titles are often bold as well.
+    const stands = isLarge || (line.emphasized && isUpperCase(text));
+    if (
+      headings.has(line) ||
+      !stands ||
+      line.bullet ||
+      line.continues ||
+      text.length > 60 ||
+      /\d{4}|[@|]/.test(text) ||
+      JOB_TITLE.test(text)
+    ) {
+      continue;
+    }
+
+    const sameStyle = styles.get(styleOf(line)) ?? 0;
+    // Allows "University Projects", but only when it looks like the others.
+    if (ORGANIZATION.test(text) && !(isLarge && sameStyle > 0)) continue;
+
+    const name = findCoreWord(text);
+    if (name && (sameStyle > 0 || line.emphasized)) headings.set(line, name);
+    // An unknown heading still ends the section above it.
+    else if (!name && sameStyle >= 2 && isLarge) headings.set(line, "other");
+  }
+
+  // Keep the order of the page.
+  return new Map(
+    lines.flatMap((line) => {
+      const name = headings.get(line);
+      return name ? [[line, name] as const] : [];
+    }),
   );
-  return match?.[0] ?? null;
 }

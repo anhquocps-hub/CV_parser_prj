@@ -2,7 +2,7 @@ import { lineText, type TextLine } from "@/lib/pdf/lines";
 import { createEmptyCv, type Cv } from "../schema";
 import { EMAIL, PHONE, parseContact } from "./contact";
 import { parseEducation, parseExperience, parseProjects } from "./entries";
-import { findHeading, type SectionName } from "./headings";
+import { findBodySize, findHeadings, type SectionName } from "./headings";
 import { parseSkills } from "./skills";
 
 interface Section {
@@ -14,22 +14,12 @@ interface Section {
 const PAGE_NUMBER = /^(?:page|trang)?\s*\d+\s*(?:\/|of)\s*\d+$/i;
 const GENERAL_SKILLS = /skill|tech|kỹ năng|kĩ năng/i;
 
-/** The size of most of the text. */
-export function findBodySize(lines: TextLine[]): number {
-  const lengths = new Map<number, number>();
-  for (const line of lines) {
-    const size = Math.round(line.size * 2) / 2;
-    lengths.set(size, (lengths.get(size) ?? 0) + lineText(line).length);
-  }
-  return [...lengths].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0;
-}
-
 export function splitSections(lines: TextLine[]): Section[] {
-  const bodySize = findBodySize(lines);
+  const headings = findHeadings(lines);
   const sections: Section[] = [{ name: "header", heading: "", lines: [] }];
   for (const line of lines) {
     if (PAGE_NUMBER.test(lineText(line))) continue;
-    const name = findHeading(line, bodySize);
+    const name = headings.get(line);
     if (name) sections.push({ name, heading: lineText(line), lines: [] });
     else sections.at(-1)!.lines.push(line);
   }

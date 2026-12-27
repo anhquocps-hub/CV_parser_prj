@@ -1,7 +1,7 @@
 import { lineText, type TextLine } from "@/lib/pdf/lines";
 import type { Cv } from "../schema";
 import { takeDateRange } from "./dates";
-import { findHeading } from "./headings";
+import { findHeadings } from "./headings";
 
 /** Compares text without case, spaces or punctuation. */
 function compact(text: string) {
@@ -40,18 +40,15 @@ export function findUnsupportedFields(cv: Cv, lines: TextLine[]): string[] {
 }
 
 /** Lines of the PDF that are missing from the CV. */
-export function findMissingLines(
-  cv: Cv,
-  lines: TextLine[],
-  bodySize: number,
-): string[] {
+export function findMissingLines(cv: Cv, lines: TextLine[]): string[] {
+  const headings = findHeadings(lines);
   const known = new Set(
     [...listTexts(cv).map(({ text }) => text), ...cv.unclassified].flatMap(
       toWords,
     ),
   );
   return lines
-    .filter((line) => findHeading(line, bodySize) === null)
+    .filter((line) => !headings.has(line))
     .filter((line) => {
       // Dates are reformatted and labels such as "Email:" are dropped, so
       // neither shows whether the line was used.

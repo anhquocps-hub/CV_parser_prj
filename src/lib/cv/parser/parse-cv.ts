@@ -3,7 +3,7 @@ import type { TextLine } from "@/lib/pdf/lines";
 import type { ParseResult } from "../parse-result";
 import type { Cv } from "../schema";
 import { parseWithAi } from "./ai-parser";
-import { findBodySize, parseWithRules } from "./rule-parser";
+import { parseWithRules } from "./rule-parser";
 import { findMissingLines, findUnsupportedFields } from "./source-check";
 
 /** Uses the AI when there is a config, and the rules otherwise. */
@@ -24,7 +24,7 @@ export async function parseCv(
 
   const source = cv ? "ai" : "rules";
   cv ??= parseWithRules(lines);
-  cv.unclassified.push(...findMissingLines(cv, lines, findBodySize(lines)));
+  cv.unclassified.push(...findMissingLines(cv, lines));
   return {
     cv,
     source,

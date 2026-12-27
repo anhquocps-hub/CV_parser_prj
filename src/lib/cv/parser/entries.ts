@@ -109,11 +109,11 @@ function words(list: string) {
   return new RegExp(`(?<!\\p{L})(?:${list})(?!\\p{L})`, "iu");
 }
 
-const JOB_TITLE = words(
+export const JOB_TITLE = words(
   "intern|internship|engineer|developer|designer|manager|assistant|lead|leader|analyst|tester|teacher|tutor|consultant|specialist|director|coordinator|architect|scientist|freelancer|member|officer|executive|founder|researcher|administrator|sales|marketing|staff|" +
     "thực tập sinh|thực tập|nhân viên|lập trình viên|kỹ sư|trưởng nhóm|trưởng phòng|giám đốc|quản lý|chuyên viên|cộng tác viên|trợ lý|trợ giảng|gia sư|giáo viên|kế toán|thành viên",
 );
-const ORGANIZATION = words(
+export const ORGANIZATION = words(
   "company|co|inc|ltd|llc|jsc|corp|corporation|group|software|solutions|technology|technologies|studio|agency|bank|university|college|school|center|labs?|" +
     "công ty|tnhh|cổ phần|tập đoàn|ngân hàng|cửa hàng|trung tâm|trường|đại học|học viện|bệnh viện|câu lạc bộ",
 );
