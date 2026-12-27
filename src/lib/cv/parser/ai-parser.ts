@@ -12,11 +12,7 @@ import {
 } from "../schema";
 import { EMAIL, PHONE } from "./contact";
 import { hasPresentWord } from "./dates";
-
-const API_URL = "https://generativelanguage.googleapis.com/v1beta/interactions";
-/** For both attempts together. The API route may run for 30 seconds. */
-const TIMEOUT_MS = 25_000;
-const RETRY_DELAY_MS = 1000;
+import { askGemini } from "./gemini";
 
 /**
  * What the AI must return: our CV without the parts that code fills in. Email
@@ -28,17 +24,6 @@ const aiCvSchema = cvSchema.omit({ unclassified: true }).extend({
   education: z.array(educationSchema.omit({ id: true })),
   skills: z.array(skillGroupSchema.omit({ id: true })),
   projects: z.array(projectSchema.omit({ id: true })),
-});
-
-const responseSchema = z.object({
-  steps: z.array(
-    z.object({
-      type: z.string(),
-      content: z
-        .array(z.object({ type: z.string(), text: z.string().optional() }))
-        .optional(),
-    }),
-  ),
 });
 
 const INSTRUCTIONS = `Extract the CV below into the JSON schema.
@@ -118,54 +103,12 @@ function withIds<T>(section: string, entries: T[]): (T & { id: string })[] {
   }));
 }
 
-/** Tries once more when Gemini is overloaded, which is often over quickly. */
-async function requestGemini(apiKey: string, body: string): Promise<Response> {
-  const signal = AbortSignal.timeout(TIMEOUT_MS);
-  const send = () =>
-    fetch(API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Api-Revision": "2026-05-20",
-        "x-goog-api-key": apiKey,
-      },
-      body,
-      signal,
-    });
-  const response = await send();
-  if (response.status < 500) return response;
-  await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
-  return send();
-}
-
 /** Throws when the request fails or the answer does not match the schema. */
 export async function parseWithAi(
   lines: TextLine[],
-  { apiKey, model }: AiConfig,
+  ai: AiConfig,
 ): Promise<Cv> {
-  const response = await requestGemini(
-    apiKey,
-    JSON.stringify({
-      model,
-      store: false,
-      input: buildAiInput(lines),
-      response_format: {
-        type: "text",
-        mime_type: "application/json",
-        schema: z.toJSONSchema(aiCvSchema),
-      },
-      generation_config: { thinking_level: "low" },
-    }),
-  );
-  if (!response.ok) throw new Error(`Gemini returned ${response.status}`);
-
-  const { steps } = responseSchema.parse(await response.json());
-  const output = steps
-    .filter((step) => step.type === "model_output")
-    .flatMap((step) => step.content ?? [])
-    .map((block) => block.text ?? "")
-    .join("");
-  const result = aiCvSchema.parse(JSON.parse(output));
+  const result = await askGemini(ai, buildAiInput(lines), aiCvSchema);
 
   const source = lines.map(lineText).join("\n");
   // A link at the end of a sentence often keeps its full stop.

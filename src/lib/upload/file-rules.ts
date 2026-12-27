@@ -1,4 +1,6 @@
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
+/** Scanned pages that can be read in one go. */
+export const MAX_IMAGE_PAGES = 4;
 
 export type UploadErrorCode =
   | "not-pdf"
@@ -7,6 +9,7 @@ export type UploadErrorCode =
   | "unreadable"
   | "too-long"
   | "too-many-requests"
+  | "images-failed"
   | "network";
 
 export const UPLOAD_ERRORS: Record<
@@ -37,6 +40,10 @@ export const UPLOAD_ERRORS: Record<
     title: "Bạn đã phân tích quá nhiều lần.",
     help: "Hãy đợi khoảng một phút rồi thử lại.",
   },
+  "images-failed": {
+    title: "Gemini chưa đọc được trang ảnh.",
+    help: "Gemini có thể đang quá tải. Hãy thử lại sau ít phút, hoặc xuất CV thành PDF từ Word, Google Docs hoặc Canva.",
+  },
   network: {
     title: "Không phân tích được CV.",
     help: "Hãy kiểm tra kết nối mạng rồi thử lại.",
@@ -47,6 +54,19 @@ export class UploadError extends Error {
   constructor(readonly code: UploadErrorCode) {
     super(code);
     this.name = "UploadError";
+  }
+}
+
+/** Some pages are images, so the user must choose what to do with them. */
+export class ScannedPagesError extends UploadError {
+  constructor(
+    /** Page numbers, counted from 1. */
+    readonly pages: number[],
+    /** False when no page has text, so there is nothing else to read. */
+    readonly canSkip: boolean,
+  ) {
+    super("no-text");
+    this.name = "ScannedPagesError";
   }
 }
 

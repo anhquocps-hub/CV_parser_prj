@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import type { ParseResult } from "@/lib/cv/parse-result";
 import type { Cv } from "@/lib/cv/schema";
 import { loadCv } from "@/lib/cv/storage";
+import type { UploadResult } from "@/lib/upload/parse-file";
 import { EditStep } from "./edit/edit-step";
 import { ExportStep } from "./export-step";
 import { ReviewStep } from "./review-step";
@@ -16,7 +16,7 @@ type Step = (typeof STEPS)[number];
 function Steps() {
   /** The CV being edited, which is also the one in Local Storage. */
   const [cv, setCv] = useState<Cv | null>(() => loadCv(localStorage));
-  const [result, setResult] = useState<ParseResult | null>(null);
+  const [result, setResult] = useState<UploadResult | null>(null);
   const [step, setStep] = useState<Step>(cv ? "edit" : "upload");
 
   return (
