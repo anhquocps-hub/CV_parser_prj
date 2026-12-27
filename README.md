@@ -17,7 +17,8 @@ app without your own CV, use one of the fictional ones in
   for a wrong format, a file that is too large and a scan without text. Scanned
   pages can be read by Gemini when the user agrees.
 - **Review:** contact details, summary, experience, education, skills and
-  projects. Text that fits nowhere is shown as unclassified, not dropped.
+  projects. Other sections, such as certificates or awards, keep the name they have
+  in the CV. Text that fits nowhere is shown as unclassified, not dropped.
 - **Edit:** add, remove, undo and reorder entries, with inline validation and
   autosave. The CV is still there after a reload. A live preview shows the new
   CV beside the form, or behind a button on smaller screens.
@@ -83,7 +84,8 @@ The whole app shares one data model,
    using dates, bullets and emphasis.
 3. **Check the AI answer.** Zod checks its shape. Then each value is searched for
    in the PDF, and any that is missing is marked for review. If more than 30% is
-   missing, the AI answer is discarded and the rules are used.
+   missing, the AI answer is discarded and the rules are used. The name of an extra
+   section must be a whole line of the PDF, so the AI cannot invent one.
 4. **Look for lost text.** Lines of the PDF that are missing from the result are
    shown as unclassified. This applies to both parsers.
 
@@ -132,9 +134,10 @@ protected, so a failing check blocks the merge. Vercel deploys every merge to
 
 ## Known limits
 
-- The CV has the six fixed sections above. Other content, such as certificates or
-  awards, goes to unclassified and is not exported unless the user moves it. The
-  app says so before the export.
+- Extra sections are plain lists without their own fields for dates or names, and
+  they always come after the six main sections.
+- Unclassified text is not exported unless the user moves it. The app says so
+  before the export.
 - The preview shows the same content as the PDF, but lines and pages can break
   elsewhere.
 - Accuracy has only been measured on CVs made for this project. The rule-based
@@ -156,5 +159,5 @@ protected, so a failing check blocks the merge. Vercel deploys every merge to
 2. Add Playwright tests to CI for the full flow.
 3. Check that the values of an entry come from the same part of the PDF, to catch
    swapped dates and employers.
-4. Add custom sections, a second template and DOCX upload.
+4. Add a second template and DOCX upload.
 5. Move request limits to a shared store.
