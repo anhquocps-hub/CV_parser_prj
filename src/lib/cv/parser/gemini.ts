@@ -2,9 +2,10 @@ import { z } from "zod";
 import type { AiConfig } from "@/lib/ai-config";
 
 const API_URL = "https://generativelanguage.googleapis.com/v1beta/interactions";
-/** For both attempts together. The API routes may run for 30 seconds. */
+/** For all attempts together. The API routes may run for 30 seconds. */
 const TIMEOUT_MS = 25_000;
-const RETRY_DELAY_MS = 1000;
+/** The wait before each new attempt. */
+const RETRY_DELAYS_MS = [1000, 2000, 4000];
 
 export type GeminiInput =
   | string
@@ -24,7 +25,7 @@ const responseSchema = z.object({
   ),
 });
 
-/** Tries once more when Gemini is overloaded, which is often over quickly. */
+/** Tries again when Gemini is overloaded, which is often over quickly. */
 async function send(apiKey: string, body: string): Promise<Response> {
   const signal = AbortSignal.timeout(TIMEOUT_MS);
   const post = () =>
@@ -38,10 +39,13 @@ async function send(apiKey: string, body: string): Promise<Response> {
       body,
       signal,
     });
-  const response = await post();
-  if (response.status < 500) return response;
-  await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
-  return post();
+  let response = await post();
+  for (const delay of RETRY_DELAYS_MS) {
+    if (response.status < 500) break;
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    response = await post();
+  }
+  return response;
 }
 
 /** Throws when the request fails or the answer does not match the schema. */

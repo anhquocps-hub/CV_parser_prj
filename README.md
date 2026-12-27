@@ -143,6 +143,8 @@ protected, so a failing check blocks the merge. Vercel deploys every merge to
   compared with the PDF, so the user is asked to check it. At most 4 pages are read.
 - If the AI swaps two real values, such as the dates of two jobs, the comparison
   does not notice. Hidden text in a PDF is read like normal text.
+- The free tier of Gemini allows 15 requests a minute for the whole app and is
+  sometimes overloaded. The app tries up to four times, then uses the rules.
 - Request counts are kept in memory per server instance, so the limit is
   approximate.
 - Browser checks were run in Edge with local scripts and are not part of CI.

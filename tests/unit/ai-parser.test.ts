@@ -16,6 +16,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   fetchMock.mockReset();
+  vi.useRealTimers();
 });
 
 describe("parseCv", () => {
@@ -127,7 +128,11 @@ describe("parseCv", () => {
     ["an answer that is not JSON", () => new Response("oops")],
   ])("falls back to the rules after %s", async (_, response) => {
     fetchMock.mockResolvedValue(response());
-    const result = await parseCv(await readSampleLines("english"), AI);
+    const lines = await readSampleLines("english");
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const pending = parseCv(lines, AI);
+    await vi.runAllTimersAsync();
+    const result = await pending;
     expect(result).toMatchObject({
       cv: readExpectedCv("english"),
       source: "rules",
@@ -139,9 +144,14 @@ describe("parseCv", () => {
     const expected = readExpectedCv("english");
     fetchMock
       .mockResolvedValueOnce(new Response("", { status: 503 }))
+      .mockResolvedValueOnce(new Response("", { status: 503 }))
       .mockResolvedValueOnce(geminiResponse(expected));
-    const result = await parseCv(await readSampleLines("english"), AI);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const lines = await readSampleLines("english");
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const pending = parseCv(lines, AI);
+    await vi.runAllTimersAsync();
+    const result = await pending;
+    expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(result).toMatchObject({ source: "ai", aiFailed: false });
   });
 
