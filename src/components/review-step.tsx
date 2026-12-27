@@ -36,9 +36,13 @@ function Notice({ children }: { children: ReactNode }) {
 
 export function ReviewStep({
   result,
+  replacesSavedCv,
+  onEdit,
   onRestart,
 }: {
   result: ParseResult;
+  replacesSavedCv: boolean;
+  onEdit: () => void;
   onRestart: () => void;
 }) {
   const { cv, source, aiFailed, needsReview } = result;
@@ -88,7 +92,7 @@ export function ReviewStep({
   ] as const;
 
   return (
-    <div className="flex flex-col gap-6 wrap-anywhere">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 wrap-anywhere">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h2 ref={titleRef} tabIndex={-1} className="text-2xl font-bold">
@@ -98,7 +102,8 @@ export function ReviewStep({
             {source === "ai"
               ? "Phân tích bằng Google Gemini."
               : "Phân tích bằng quy tắc có sẵn."}{" "}
-            Hãy so với CV gốc của bạn.
+            Hãy so với CV gốc, rồi sửa những chỗ chưa đúng ở bước
+            tiếp theo.
           </p>
         </div>
         <Button variant="secondary" onClick={onRestart} className="shrink-0">
@@ -229,6 +234,15 @@ export function ReviewStep({
           </div>
         </Section>
       )}
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <Button onClick={onEdit}>Chỉnh sửa CV này</Button>
+        {replacesSavedCv && (
+          <p className="text-slate-700">
+            CV này sẽ thay CV bạn đang chỉnh sửa dở.
+          </p>
+        )}
+      </div>
     </div>
   );
 }

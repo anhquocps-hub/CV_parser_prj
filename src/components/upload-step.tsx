@@ -19,8 +19,11 @@ const STAGE_TEXT: Record<ParseStage, string> = {
 
 export function UploadStep({
   onParsed,
+  onResume,
 }: {
   onParsed: (result: ParseResult) => void;
+  /** Set when a saved CV exists. */
+  onResume?: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -65,7 +68,7 @@ export function UploadStep({
   }
 
   return (
-    <section aria-labelledby="upload-title" className="flex flex-col gap-6">
+    <section aria-labelledby="upload-title" className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <div>
         <h2 id="upload-title" className="text-2xl font-bold">
           Tải CV của bạn lên
@@ -74,6 +77,19 @@ export function UploadStep({
           Ứng dụng đọc CV, chia thành 6 mục để bạn xem lại và chỉnh sửa.
         </p>
       </div>
+
+      {onResume && (
+        <div className="flex flex-col gap-3 rounded-xl border border-blue-700 bg-blue-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p>Bạn có một CV đang chỉnh sửa dở.</p>
+          <Button
+            variant="secondary"
+            disabled={stage !== null}
+            onClick={onResume}
+          >
+            Tiếp tục chỉnh sửa
+          </Button>
+        </div>
+      )}
 
       <div
         onDragOver={() => setIsDragging(true)}

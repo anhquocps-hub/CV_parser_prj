@@ -1,22 +1,66 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { ParseResult } from "@/lib/cv/parse-result";
+import type { Cv } from "@/lib/cv/schema";
+import { loadCv } from "@/lib/cv/storage";
+import { EditStep } from "./edit/edit-step";
 import { ReviewStep } from "./review-step";
 import { StepIndicator } from "./step-indicator";
 import { UploadStep } from "./upload-step";
 
-export function CvApp() {
+const STEPS = ["upload", "review", "edit"] as const;
+type Step = (typeof STEPS)[number];
+
+function Steps() {
+  /** The CV being edited, which is also the one in Local Storage. */
+  const [cv, setCv] = useState<Cv | null>(() => loadCv(localStorage));
   const [result, setResult] = useState<ParseResult | null>(null);
+  const [step, setStep] = useState<Step>(cv ? "edit" : "upload");
 
   return (
     <>
-      <StepIndicator current={result ? 1 : 0} />
-      {result ? (
-        <ReviewStep result={result} onRestart={() => setResult(null)} />
-      ) : (
-        <UploadStep onParsed={setResult} />
+      <StepIndicator current={STEPS.indexOf(step)} />
+      {step === "upload" && (
+        <UploadStep
+          onParsed={(next) => {
+            setResult(next);
+            setStep("review");
+          }}
+          onResume={cv ? () => setStep("edit") : undefined}
+        />
+      )}
+      {step === "review" && result && (
+        <ReviewStep
+          result={result}
+          replacesSavedCv={cv !== null}
+          onEdit={() => {
+            setCv(result.cv);
+            setStep("edit");
+          }}
+          onRestart={() => setStep("upload")}
+        />
+      )}
+      {step === "edit" && cv && (
+        <EditStep
+          cv={cv}
+          onChange={setCv}
+          onRestart={() => setStep("upload")}
+        />
       )}
     </>
   );
+}
+
+const subscribeToNothing = () => () => {};
+
+export function CvApp() {
+  // The server cannot see Local Storage, so it does not know the first step.
+  const isBrowser = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  );
+  if (!isBrowser) return <p className="min-h-screen">Đang mở ứng dụng…</p>;
+  return <Steps />;
 }
