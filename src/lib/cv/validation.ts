@@ -14,6 +14,10 @@ const DATE_PATTERN = /^\d{4}(-(0[1-9]|1[0-2]))?$/;
 const LINK_PATTERN = /^(https?:\/\/)?[a-z0-9-]+(\.[a-z0-9-]+)+([/?#]\S*)?$/i;
 const PHONE_PATTERN = /^\+?[\d\s().-]+$/;
 
+export function isLink(text: string): boolean {
+  return LINK_PATTERN.test(text);
+}
+
 /** Allows "" because a missing value is not the same as a wrong one. */
 function optional(check: (value: string) => boolean, message: string) {
   return z.string().refine((value) => value === "" || check(value), message);
@@ -29,10 +33,7 @@ const phone = optional((value) => {
   return PHONE_PATTERN.test(value) && digitCount >= 8 && digitCount <= 15;
 }, "Số điện thoại không hợp lệ.");
 
-const link = optional(
-  (value) => LINK_PATTERN.test(value),
-  "Đường dẫn không hợp lệ.",
-);
+const link = optional(isLink, "Đường dẫn không hợp lệ.");
 
 const date = optional(
   (value) => DATE_PATTERN.test(value),

@@ -12,11 +12,10 @@ export function parseDateInput(text: string): string {
   return match ? `${match[2]}-${match[1].padStart(2, "0")}` : text;
 }
 
-export function formatDateRange(range: {
-  startDate: string;
-  endDate: string;
-  isCurrent: boolean;
-}): string {
-  const end = range.isCurrent ? "Hiện tại" : formatDate(range.endDate);
+export function formatDateRange(
+  range: { startDate: string; endDate: string; isCurrent: boolean },
+  present = "Hiện tại",
+): string {
+  const end = range.isCurrent ? present : formatDate(range.endDate);
   return [formatDate(range.startDate), end].filter(Boolean).join(" – ");
 }
