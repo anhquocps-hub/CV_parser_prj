@@ -1,5 +1,6 @@
 import { lineText, type TextLine } from "@/lib/pdf/lines";
 import type { Cv } from "../schema";
+import { EMAIL, findLink } from "./contact";
 import { findDates, takeDateRange } from "./dates";
 import { findHeadings } from "./headings";
 
@@ -12,12 +13,12 @@ function toWords(text: string): string[] {
 }
 
 /** The spaces at both ends stop "IT" from matching inside "university". */
-function normalize(text: string): string {
+export function normalize(text: string): string {
   return ` ${toWords(text).join(" ")} `;
 }
 
 /** Every string in the CV with its path, except ids and unplaced text. */
-function listTexts(cv: Cv): { path: string; text: string }[] {
+export function listTexts(cv: object): { path: string; text: string }[] {
   const texts: { path: string; text: string }[] = [];
   const visit = (value: unknown, path: string) => {
     if (typeof value === "string") {
@@ -42,12 +43,28 @@ function readBothWays(lines: TextLine[]): string {
   return [...lines.map(lineText), ...[...columns.values()].flat()].join(" ");
 }
 
+/** Tells whether a text is a whole line of the PDF, apart from its number. */
+function createLineCheck(lines: TextLine[]) {
+  const clean = (text: string) => normalize(text.replace(/^\s*\d+[.):]?\s/, ""));
+  const texts = new Set(
+    lines.flatMap((line) => [
+      clean(lineText(line)),
+      ...line.cells.map((cell) => clean(cell.text)),
+    ]),
+  );
+  return (text: string) => texts.has(clean(text));
+}
+
 /** Paths of values that are not in the PDF, so the AI may have made them up. */
 export function findUnsupportedFields(cv: Cv, lines: TextLine[]): string[] {
   const source = normalize(readBothWays(lines));
+  const isLine = createLineCheck(lines);
   const sourceDates = new Set(lines.flatMap((line) => findDates(lineText(line))));
   return listTexts(cv)
     .filter(({ path, text }) => {
+      // Stricter than for other texts, so that the AI cannot name a section
+      // after some words from the middle of a sentence.
+      if (/^extra\.\d+\.title$/.test(path)) return !isLine(text);
       const isDate = /\.(?:startDate|endDate)$/.test(path);
       return isDate
         ? !sourceDates.has(text)
@@ -62,6 +79,27 @@ export function findUnsupportedFields(cv: Cv, lines: TextLine[]): string[] {
  */
 export function isUnreliable(cv: Cv, unsupported: string[]): boolean {
   return unsupported.length > listTexts(cv).length * MAX_UNSUPPORTED_SHARE;
+}
+
+/**
+ * Dates and links of the PDF that are nowhere in the CV. Unlike other texts,
+ * they can be recognised without knowing the layout.
+ */
+export function findMissingValues(cv: Cv, lines: TextLine[]): string[] {
+  const texts = listTexts(cv).map((item) => item.text);
+  const dates = texts.flatMap(findDates);
+  const allText = normalize(texts.join(" "));
+
+  const cells = lines.flatMap((line) => line.cells.map((cell) => cell.text));
+  const missingDates = cells
+    .flatMap(findDates)
+    // "2025" is also covered by "2025-01".
+    .filter((date) => !dates.some((used) => used.startsWith(date)));
+  const missingLinks = cells
+    .flatMap((text) => text.split(/\s*[|•·]\s*/))
+    .map((text) => findLink(text.replace(EMAIL, "").trim()))
+    .filter((link) => link && !allText.includes(normalize(link)));
+  return [...new Set([...missingDates, ...missingLinks])];
 }
 
 /** Text of the PDF that is missing from the CV, line by line. */

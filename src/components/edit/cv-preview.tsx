@@ -6,6 +6,17 @@ import { buildLayout, type LayoutEntry } from "@/lib/export/layout";
 import { detectLanguage } from "@/lib/export/prepare";
 import type { SectionKey } from "./section-editors";
 
+function Bullets({ texts }: { texts: string[] }) {
+  if (texts.length === 0) return null;
+  return (
+    <ul className="list-disc pl-[1.2em]">
+      {texts.map((text, index) => (
+        <li key={index}>{text}</li>
+      ))}
+    </ul>
+  );
+}
+
 function Entry({ title, dates, subtitle, link, bullets }: LayoutEntry) {
   return (
     <div className="mb-[0.8em]">
@@ -17,13 +28,7 @@ function Entry({ title, dates, subtitle, link, bullets }: LayoutEntry) {
       </div>
       {subtitle !== "" && <p>{subtitle}</p>}
       {link !== "" && <p className="text-blue-700">{link}</p>}
-      {bullets.length > 0 && (
-        <ul className="list-disc pl-[1.2em]">
-          {bullets.map((text, index) => (
-            <li key={index}>{text}</li>
-          ))}
-        </ul>
-      )}
+      <Bullets texts={bullets} />
     </div>
   );
 }
@@ -42,7 +47,7 @@ export function CvPreview({ cv, section }: { cv: Cv; section: SectionKey }) {
   useEffect(() => {
     const page = pageRef.current;
     const target = page?.querySelector<HTMLElement>(
-      `[data-section="${section}"]`,
+      `[data-section^="${section}"]`,
     );
     page?.scrollTo({ top: target ? target.offsetTop - 16 : 0 });
   }, [section]);
@@ -81,7 +86,7 @@ export function CvPreview({ cv, section }: { cv: Cv; section: SectionKey }) {
               {url}
             </p>
           ))}
-          {sections.map(({ key, title, text, entries, groups }) => (
+          {sections.map(({ key, title, text, entries, groups, items }) => (
             <div key={key} data-section={key} className="mt-[1.4em]">
               <h4 className="mb-[0.5em] border-b border-slate-400 text-[1.3em] font-bold text-blue-800">
                 {title}
@@ -96,6 +101,7 @@ export function CvPreview({ cv, section }: { cv: Cv; section: SectionKey }) {
                   {group.items.join(", ")}
                 </p>
               ))}
+              <Bullets texts={items} />
             </div>
           ))}
         </div>

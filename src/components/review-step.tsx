@@ -10,7 +10,7 @@ function Section({
   isEmpty,
   children,
 }: {
-  title: string;
+  title: ReactNode;
   isEmpty: boolean;
   children: ReactNode;
 }) {
@@ -236,6 +236,16 @@ export function ReviewStep({
           );
         })}
       </Section>
+
+      {cv.extra.map(({ id, title, items }, index) => (
+        <Section
+          key={id}
+          title={value(`extra.${index}.title`, title) || "Mục khác"}
+          isEmpty={false}
+        >
+          {list(`extra.${index}.items`, items)}
+        </Section>
+      ))}
 
       {cv.unclassified.length > 0 && (
         <Section title="Chưa phân loại" isEmpty={false}>

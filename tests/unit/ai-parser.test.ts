@@ -97,19 +97,33 @@ describe("parseCv", () => {
     expect(cv.unclassified).toEqual(["TOEIC 800 (2021)"]);
   });
 
+  it("keeps extra sections, but drops lines that are already shown", async () => {
+    const answer = readExpectedCv("english");
+    answer.extra = [
+      { id: "1", title: "Awards", items: ["Open Web finalist", answer.summary] },
+      { id: "2", title: "About", items: [answer.summary] },
+    ];
+    fetchMock.mockResolvedValue(geminiResponse(answer));
+    const { extra } = await parseWithAi([line("Awards")], AI);
+    expect(extra).toEqual([
+      { id: "extra-1", title: "Awards", items: ["Open Web finalist"] },
+    ]);
+  });
+
   it("does not use a skill as the name of a group", async () => {
     const answer = readExpectedCv("english");
     answer.skills = [
       { id: "1", category: "Python", items: ["Django"] },
       { id: "2", category: "Docker", items: ["Git"] },
       { id: "3", category: "Tools", items: ["Figma"] },
+      { id: "4", category: "Redis, MySQL", items: [] },
     ];
     fetchMock.mockResolvedValue(geminiResponse(answer));
     const lines = [line("Python, Django"), line("Docker, Git"), line("Tools: Figma")];
     // The other sections are not in these lines, so only the skills matter.
     const { skills } = await parseWithAi(lines, AI);
     expect(skills.map(({ category, items }) => [category, items])).toEqual([
-      ["", ["Python", "Django", "Docker", "Git"]],
+      ["", ["Python", "Django", "Docker", "Git", "Redis", "MySQL"]],
       ["Tools", ["Figma"]],
     ]);
   });
@@ -137,6 +151,42 @@ describe("parseCv", () => {
       cv: readExpectedCv("english"),
       source: "rules",
       aiFailed: true,
+    });
+  });
+
+  describe("when a date is missing from the answer", () => {
+    const complete = readExpectedCv("english");
+    const incomplete = readExpectedCv("english");
+    incomplete.experience[1].startDate = "";
+
+    it("asks once more and names the date", async () => {
+      fetchMock
+        .mockResolvedValueOnce(geminiResponse(incomplete))
+        .mockResolvedValueOnce(geminiResponse(complete));
+      const result = await parseCv(await readSampleLines("english"), AI);
+      expect(result.cv).toEqual(complete);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      const { input } = JSON.parse(String(fetchMock.mock.calls[1][1]?.body));
+      expect(input).toContain('left out these values of the CV: ["2024-09"]');
+    });
+
+    it.each([
+      ["is worse", () => geminiResponse({ ...incomplete, projects: [] })],
+      ["fails", () => new Response("", { status: 429 })],
+    ])("keeps the first answer when the second %s", async (_, second) => {
+      fetchMock
+        .mockResolvedValueOnce(geminiResponse(incomplete))
+        .mockResolvedValueOnce(second());
+      const { cv, source } = await parseCv(await readSampleLines("english"), AI);
+      expect(source).toBe("ai");
+      expect(cv.projects).toEqual(complete.projects);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it("asks only once when nothing is missing", async () => {
+      fetchMock.mockResolvedValue(geminiResponse(complete));
+      await parseCv(await readSampleLines("english"), AI);
+      expect(fetchMock).toHaveBeenCalledOnce();
     });
   });
 

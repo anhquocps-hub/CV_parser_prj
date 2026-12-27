@@ -16,6 +16,7 @@ export const SECTION_TITLES: Record<SectionKey, string> = {
   education: "Học vấn",
   skills: "Kỹ năng",
   projects: "Dự án",
+  extra: "Mục khác",
   unclassified: "Chưa phân loại",
 };
 
@@ -268,6 +269,34 @@ function ProjectsEditor({ value, onChange, errors }: EditorProps<"projects">) {
   );
 }
 
+function ExtraEditor({ value, onChange }: EditorProps<"extra">) {
+  return (
+    <EntryList
+      entries={value}
+      onChange={onChange}
+      noun="mục"
+      titleOf={(section) => section.title}
+      createEntry={(id) => ({ id, title: "", items: [] })}
+      renderFields={(section, _, update) => (
+        <>
+          <TextField
+            label="Tên mục"
+            help="Ví dụ: Chứng chỉ, Giải thưởng, Hoạt động."
+            value={section.title}
+            onChange={(title) => update({ title })}
+          />
+          <LinesField
+            label="Nội dung"
+            help="Mỗi dòng là một gạch đầu dòng."
+            items={section.items}
+            onChange={(items) => update({ items })}
+          />
+        </>
+      )}
+    />
+  );
+}
+
 function UnclassifiedEditor({ value, onChange }: EditorProps<"unclassified">) {
   return (
     <div className="rounded-xl border border-slate-300 bg-white p-4 sm:p-5">
@@ -313,6 +342,8 @@ export function SectionEditor({
       return <SkillsEditor {...props("skills")} />;
     case "projects":
       return <ProjectsEditor {...props("projects")} />;
+    case "extra":
+      return <ExtraEditor {...props("extra")} />;
     case "unclassified":
       return <UnclassifiedEditor {...props("unclassified")} />;
   }

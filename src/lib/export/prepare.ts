@@ -81,6 +81,7 @@ export function prepareCv(cv: Cv): Cv {
     education: cleanEntries(cv.education),
     skills: cleanEntries(cv.skills).filter((group) => group.items.length > 0),
     projects: cleanEntries(cv.projects),
+    extra: cleanEntries(cv.extra).filter(({ items }) => items.length > 0),
     // Never exported. The editor tells the user so.
     unclassified: [],
   };

@@ -58,6 +58,17 @@ function joinParagraph(lines: TextLine[]): string {
     .join("");
 }
 
+/** One text per line, with wrapped lines put back together. */
+function joinWrapped(lines: TextLine[]): string[] {
+  const items: string[] = [];
+  for (const line of lines) {
+    const text = lineText(line);
+    if (line.continues && items.length > 0) items[items.length - 1] += ` ${text}`;
+    else items.push(text);
+  }
+  return items;
+}
+
 export function parseWithRules(lines: TextLine[]): Cv {
   const cv = createEmptyCv();
   const sections = splitSections(lines);
@@ -88,10 +99,13 @@ export function parseWithRules(lines: TextLine[]): Cv {
     )
     .map((group, index) => ({ id: `skills-${index + 1}`, ...group }));
 
-  for (const section of sections) {
-    if (section.name !== "other") continue;
-    cv.unclassified.push(section.heading, ...section.lines.map(lineText));
-  }
+  cv.extra = sections
+    .filter(({ name, lines }) => name === "other" && lines.length > 0)
+    .map(({ heading, lines }, index) => ({
+      id: `extra-${index + 1}`,
+      title: heading,
+      items: joinWrapped(lines),
+    }));
 
   // Contact details can also sit at the bottom of the page.
   const allText = lines.map(lineText);

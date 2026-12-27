@@ -91,6 +91,20 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+function Bullets({ texts }: { texts: string[] }) {
+  return texts.map((text, index) => (
+    // A bullet moves to the next page as a whole, unless it is very long.
+    <View
+      key={index}
+      style={styles.bullet}
+      wrap={text.length > MAX_UNBROKEN_LENGTH}
+    >
+      <Text style={styles.bulletMark}>•</Text>
+      <Text style={styles.bulletText}>{text}</Text>
+    </View>
+  ));
+}
+
 function Entry({ title, dates, subtitle, link, bullets }: LayoutEntry) {
   return (
     <View style={styles.entry}>
@@ -102,17 +116,7 @@ function Entry({ title, dates, subtitle, link, bullets }: LayoutEntry) {
         {subtitle !== "" && <Text>{subtitle}</Text>}
         {link !== "" && <WebLink url={link} />}
       </View>
-      {bullets.map((text, index) => (
-        // A bullet moves to the next page as a whole, unless it is very long.
-        <View
-          key={index}
-          style={styles.bullet}
-          wrap={text.length > MAX_UNBROKEN_LENGTH}
-        >
-          <Text style={styles.bulletMark}>•</Text>
-          <Text style={styles.bulletText}>{text}</Text>
-        </View>
-      ))}
+      <Bullets texts={bullets} />
     </View>
   );
 }
@@ -139,7 +143,7 @@ function CvDocument({
           <WebLink key={index} url={url} />
         ))}
 
-        {sections.map(({ key, title, text, entries, groups }) => (
+        {sections.map(({ key, title, text, entries, groups, items }) => (
           <Section key={key} title={title}>
             {text !== "" && <Text>{text}</Text>}
             {entries.map((entry) => (
@@ -153,6 +157,7 @@ function CvDocument({
                 {group.items.join(", ")}
               </Text>
             ))}
+            <Bullets texts={items} />
           </Section>
         ))}
       </Page>
