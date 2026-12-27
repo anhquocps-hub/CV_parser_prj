@@ -13,7 +13,9 @@ import {
 import { EMAIL, PHONE } from "./contact";
 
 const API_URL = "https://generativelanguage.googleapis.com/v1beta/interactions";
-const TIMEOUT_MS = 20_000;
+/** For both attempts together. The API route may run for 30 seconds. */
+const TIMEOUT_MS = 25_000;
+const RETRY_DELAY_MS = 1000;
 
 /**
  * What the AI must return: our CV without the parts that code fills in. Email
@@ -82,6 +84,27 @@ function fixCurrent<T extends { endDate: string; isCurrent: boolean }>(
   }));
 }
 
+type Skills = z.infer<typeof aiCvSchema>["skills"];
+
+/**
+ * From "Python, Django" the AI often makes a group "Python" with "Django" in
+ * it. A name followed by a comma in the CV is a skill, not a group label.
+ */
+function fixSkills(groups: Skills, source: string): Skills {
+  const labelled: Skills = [];
+  const unlabelled: string[] = [];
+  for (const { category, items } of groups) {
+    const isSkill =
+      source.includes(`${category},`) && !source.includes(`${category}:`);
+    if (category === "") unlabelled.push(...items);
+    else if (isSkill) unlabelled.push(category, ...items);
+    else labelled.push({ category, items });
+  }
+  return unlabelled.length > 0
+    ? [{ category: "", items: unlabelled }, ...labelled]
+    : labelled;
+}
+
 function withIds<T>(section: string, entries: T[]): (T & { id: string })[] {
   return entries.map((entry, index) => ({
     id: `${section}-${index + 1}`,
@@ -89,19 +112,34 @@ function withIds<T>(section: string, entries: T[]): (T & { id: string })[] {
   }));
 }
 
+/** Tries once more when Gemini is overloaded, which is often over quickly. */
+async function requestGemini(apiKey: string, body: string): Promise<Response> {
+  const signal = AbortSignal.timeout(TIMEOUT_MS);
+  const send = () =>
+    fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Api-Revision": "2026-05-20",
+        "x-goog-api-key": apiKey,
+      },
+      body,
+      signal,
+    });
+  const response = await send();
+  if (response.status < 500) return response;
+  await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+  return send();
+}
+
 /** Throws when the request fails or the answer does not match the schema. */
 export async function parseWithAi(
   lines: TextLine[],
   { apiKey, model }: AiConfig,
 ): Promise<Cv> {
-  const response = await fetch(API_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Api-Revision": "2026-05-20",
-      "x-goog-api-key": apiKey,
-    },
-    body: JSON.stringify({
+  const response = await requestGemini(
+    apiKey,
+    JSON.stringify({
       model,
       store: false,
       input: buildAiInput(lines),
@@ -112,8 +150,7 @@ export async function parseWithAi(
       },
       generation_config: { thinking_level: "low" },
     }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
+  );
   if (!response.ok) throw new Error(`Gemini returned ${response.status}`);
 
   const { steps } = responseSchema.parse(await response.json());
@@ -134,7 +171,7 @@ export async function parseWithAi(
     },
     experience: withIds("experience", fixCurrent(result.experience)),
     education: withIds("education", fixCurrent(result.education)),
-    skills: withIds("skills", result.skills),
+    skills: withIds("skills", fixSkills(result.skills, source)),
     projects: withIds("projects", fixCurrent(result.projects)),
     unclassified: [],
   });

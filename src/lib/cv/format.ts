@@ -17,5 +17,7 @@ export function formatDateRange(
   present = "Hiện tại",
 ): string {
   const end = range.isCurrent ? present : formatDate(range.endDate);
-  return [formatDate(range.startDate), end].filter(Boolean).join(" – ");
+  // A project from a single year or month shows it once.
+  const dates = new Set([formatDate(range.startDate), end]);
+  return [...dates].filter(Boolean).join(" – ");
 }
