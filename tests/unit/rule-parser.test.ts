@@ -58,4 +58,19 @@ describe("parseWithRules", () => {
       isCurrent: true,
     });
   });
+
+  it("does not put projects under education when the heading is unusual", () => {
+    const cv = parseWithRules([
+      heading("Education"),
+      line("Example University"),
+      line("2020 - 2024"),
+      heading("Notable Projects"),
+      line("Chatbot"),
+      line("2023 - 2024"),
+    ]);
+    expect(cv.education.map((entry) => entry.school)).toEqual([
+      "Example University",
+    ]);
+    expect(cv.projects.map((project) => project.name)).toEqual(["Chatbot"]);
+  });
 });

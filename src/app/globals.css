@@ -3,3 +3,18 @@
 @theme inline {
   --font-sans: var(--font-be-vietnam-pro);
 }
+
+@layer base {
+  html {
+    /* Keeps the width when a longer step adds a scrollbar. */
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-900;
+  }
+
+  :focus-visible {
+    @apply outline-3 outline-offset-2 outline-blue-700;
+  }
+}
