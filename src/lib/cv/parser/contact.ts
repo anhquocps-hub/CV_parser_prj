@@ -2,8 +2,8 @@ import { lineText, type TextLine } from "@/lib/pdf/lines";
 import type { Contact } from "../schema";
 
 export const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
-/** Vietnamese (0… or +84…) and international numbers. */
-export const PHONE = /(?<![\w/.])(?:\(?\+\d{1,3}\)?|\(?0\d{1,3}\)?)(?:[\s.-]?\d{2,4}){2,4}(?![\w/])/;
+/** Vietnamese (0… or +84…) and international numbers, but not "09.2023". */
+export const PHONE = /(?<![\w/.])(?!\d{1,2}[\s.-]{1,3}(?:19|20)\d{2}(?!\d))(?:\(?\+\d{1,3}\)?|\(?0\d{1,3}\)?)(?:[\s.-]?\d{2,4}){2,4}(?![\w/])/;
 const LINK =
   /(?:https?:\/\/)?(?:[a-z0-9-]+\.)+(?:com|net|org|io|dev|me|vn|app|co|ai|page|site|tech|info|edu)(?:\/[^\s,|]*)?/i;
 

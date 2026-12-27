@@ -11,6 +11,7 @@ import {
   type Cv,
 } from "../schema";
 import { EMAIL, PHONE } from "./contact";
+import { hasPresentWord } from "./dates";
 
 const API_URL = "https://generativelanguage.googleapis.com/v1beta/interactions";
 /** For both attempts together. The API route may run for 30 seconds. */
@@ -46,7 +47,7 @@ Rules:
 - Copy text exactly as written, in its original language. Do not translate, correct, shorten or add anything.
 - Use "" or [] when the CV does not state a value. Never guess.
 - Write dates as "YYYY-MM", or "YYYY" when no month is given.
-- For a current job, set isCurrent to true and endDate to "".
+- Set isCurrent to true and endDate to "" only when the CV writes "Present" or a similar word for that entry. A date alone, such as "2024" or "2025 Q1", is not current.
 - Join a sentence that is broken over several lines.
 - Put each bullet point or description sentence in its own item, without the bullet character.
 - "title" is the job title and "company" is the employer. Do not mix them up.
@@ -74,13 +75,18 @@ export function buildAiInput(lines: TextLine[]): string {
   return `${INSTRUCTIONS}\n\n<${tag}>\n${text}\n</${tag}>`;
 }
 
-/** The AI may contradict itself. A stated end date wins over "current". */
+/**
+ * The AI may contradict itself or guess. "Current" needs an entry without an
+ * end date, and a word such as "Present" somewhere in the CV.
+ */
 function fixCurrent<T extends { endDate: string; isCurrent: boolean }>(
   entries: T[],
+  source: string,
 ): T[] {
   return entries.map((entry) => ({
     ...entry,
-    isCurrent: entry.isCurrent && entry.endDate === "",
+    isCurrent:
+      entry.isCurrent && entry.endDate === "" && hasPresentWord(source),
   }));
 }
 
@@ -162,17 +168,26 @@ export async function parseWithAi(
   const result = aiCvSchema.parse(JSON.parse(output));
 
   const source = lines.map(lineText).join("\n");
+  // A link at the end of a sentence often keeps its full stop.
+  const cleanLink = (link: string) => link.replace(/[.,;]+$/, "");
   return cvSchema.parse({
     ...result,
     contact: {
       ...result.contact,
       email: source.match(EMAIL)?.[0] ?? "",
       phone: source.match(PHONE)?.[0] ?? "",
+      links: result.contact.links.map(cleanLink),
     },
-    experience: withIds("experience", fixCurrent(result.experience)),
-    education: withIds("education", fixCurrent(result.education)),
+    experience: withIds("experience", fixCurrent(result.experience, source)),
+    education: withIds("education", fixCurrent(result.education, source)),
     skills: withIds("skills", fixSkills(result.skills, source)),
-    projects: withIds("projects", fixCurrent(result.projects)),
+    projects: withIds(
+      "projects",
+      fixCurrent(result.projects, source).map((project) => ({
+        ...project,
+        link: cleanLink(project.link),
+      })),
+    ),
     unclassified: [],
   });
 }

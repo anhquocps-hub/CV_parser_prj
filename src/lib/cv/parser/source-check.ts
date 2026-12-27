@@ -32,9 +32,19 @@ function listTexts(cv: Cv): { path: string; text: string }[] {
   return texts;
 }
 
+/** The text line by line, and again down each column of a table. */
+function readBothWays(lines: TextLine[]): string {
+  const columns = new Map<number, string[]>();
+  for (const cell of lines.flatMap((line) => line.cells)) {
+    const x = Math.round(cell.x / 5);
+    columns.set(x, [...(columns.get(x) ?? []), cell.text]);
+  }
+  return [...lines.map(lineText), ...[...columns.values()].flat()].join(" ");
+}
+
 /** Paths of values that are not in the PDF, so the AI may have made them up. */
 export function findUnsupportedFields(cv: Cv, lines: TextLine[]): string[] {
-  const source = normalize(lines.map(lineText).join(" "));
+  const source = normalize(readBothWays(lines));
   const sourceDates = new Set(lines.flatMap((line) => findDates(lineText(line))));
   return listTexts(cv)
     .filter(({ path, text }) => {
@@ -68,28 +78,46 @@ export function findMissingLines(cv: Cv, lines: TextLine[]): string[] {
       available.set(word, (available.get(word) ?? 0) + 1);
     }
   }
-  const take = (word: string) => {
-    const count = available.get(word) ?? 0;
-    if (count > 0) available.set(word, count - 1);
-    return count > 0;
-  };
-
-  const isMissing = (text: string) => {
-    // Dates are reformatted and labels such as "Email:" are dropped, so
-    // neither shows whether the text was used.
-    const content = (takeDateRange(text)?.rest ?? text).replace(
-      /^[^:]{1,20}:(?:\s|$)/,
-      "",
+  /** Uses up the words that are available and returns how many there were. */
+  const take = (words: string[]) =>
+    words.filter((word) => {
+      const count = available.get(word) ?? 0;
+      if (count > 0) available.set(word, count - 1);
+      return count > 0;
+    }).length;
+  const isComplete = (words: string[]) =>
+    words.every(
+      (word) =>
+        (available.get(word) ?? 0) >=
+        words.filter((other) => other === word).length,
     );
-    const words = toWords(content);
-    const found = words.filter(take).length;
-    return words.length > 0 && found / words.length < 0.6;
-  };
 
   // Cells are checked one by one, because a line can hold unrelated texts.
-  return lines
+  const cells = lines
     .filter((line) => !headings.has(line))
-    .map((line) => line.cells.map((cell) => cell.text).filter(isMissing))
-    .filter((texts) => texts.length > 0)
-    .map((texts) => texts.join(" "));
+    .flatMap((line) =>
+      line.cells.map(({ text }) => {
+        // Dates are reformatted and labels such as "Email:" are dropped, so
+        // neither shows whether the text was used.
+        const content = (takeDateRange(text)?.rest ?? text).replace(
+          /^[^:]{1,20}:(?:\s|$)/,
+          "",
+        );
+        return { line, text, words: toWords(content) };
+      }),
+    );
+
+  // Complete matches go first. Otherwise a headline such as "Backend, data"
+  // would use up the words of the job title "Backend".
+  const partial = cells.filter(({ words }) => {
+    if (!isComplete(words)) return true;
+    take(words);
+    return false;
+  });
+  const missing = new Map<TextLine, string[]>();
+  for (const { line, text, words } of partial) {
+    if (take(words) / words.length >= 0.6) continue;
+    missing.set(line, [...(missing.get(line) ?? []), text]);
+  }
+  return [...missing.values()].map((texts) => texts.join(" "));
 }

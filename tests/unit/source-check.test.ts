@@ -13,6 +13,12 @@ describe("findUnsupportedFields", () => {
     expect(findUnsupportedFields(readExpectedCv(name), lines)).toEqual([]);
   });
 
+  it("reads a sentence that is split over the rows of a table", () => {
+    const cv = { ...createEmptyCv(), summary: "Wrote APIs and tests" };
+    const lines = [line("2023\tWrote APIs"), line("2024\tand tests")];
+    expect(findUnsupportedFields(cv, lines)).toEqual([]);
+  });
+
   it("notices a changed month", async () => {
     const cv = readExpectedCv("english");
     cv.experience[1].startDate = "2024-10";
@@ -36,6 +42,13 @@ describe("findUnsupportedFields", () => {
 });
 
 describe("findMissingLines", () => {
+  it("does not let a headline use up the words of a job title", () => {
+    const cv = readExpectedCv("english");
+    cv.experience[0].title = "Backend Trainee";
+    const lines = [line("Backend, data, platform"), line("Backend Trainee")];
+    expect(findMissingLines(cv, lines)).toEqual(["Backend, data, platform"]);
+  });
+
   it("reports a lost text that shares a line with a used one", () => {
     const cv = { ...createEmptyCv(), summary: "Cut response times by half" };
     const lines = [line("IELTS 7.0\tCut response times by half")];
