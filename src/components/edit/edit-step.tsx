@@ -24,10 +24,12 @@ export function EditStep({
   cv,
   onChange,
   onRestart,
+  onExport,
 }: {
   cv: Cv;
   onChange: (cv: Cv) => void;
   onRestart: () => void;
+  onExport: () => void;
 }) {
   const [section, setSection] = useState<SectionKey>("contact");
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -61,9 +63,12 @@ export function EditStep({
             CV được tự lưu trên trình duyệt này.
           </p>
         </div>
-        <Button variant="secondary" onClick={onRestart} className="shrink-0">
-          Tải CV khác
-        </Button>
+        <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
+          <Button variant="secondary" onClick={onRestart}>
+            Tải CV khác
+          </Button>
+          <Button onClick={onExport}>Xuất PDF</Button>
+        </div>
       </div>
 
       <div className="grid gap-6 md:grid-cols-[15rem_minmax(0,1fr)]">

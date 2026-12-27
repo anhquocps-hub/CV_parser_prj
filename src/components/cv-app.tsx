@@ -5,11 +5,12 @@ import type { ParseResult } from "@/lib/cv/parse-result";
 import type { Cv } from "@/lib/cv/schema";
 import { loadCv } from "@/lib/cv/storage";
 import { EditStep } from "./edit/edit-step";
+import { ExportStep } from "./export-step";
 import { ReviewStep } from "./review-step";
 import { StepIndicator } from "./step-indicator";
 import { UploadStep } from "./upload-step";
 
-const STEPS = ["upload", "review", "edit"] as const;
+const STEPS = ["upload", "review", "edit", "export"] as const;
 type Step = (typeof STEPS)[number];
 
 function Steps() {
@@ -46,7 +47,11 @@ function Steps() {
           cv={cv}
           onChange={setCv}
           onRestart={() => setStep("upload")}
+          onExport={() => setStep("export")}
         />
+      )}
+      {step === "export" && cv && (
+        <ExportStep cv={cv} onBack={() => setStep("edit")} />
       )}
     </>
   );
