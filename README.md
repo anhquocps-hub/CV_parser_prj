@@ -18,7 +18,8 @@ app without your own CV, use one of the fictional ones in
 - **Review:** contact details, summary, experience, education, skills and
   projects. Text that fits nowhere is shown as unclassified, not dropped.
 - **Edit:** add, remove, undo and reorder entries, with inline validation and
-  autosave. The CV is still there after a reload.
+  autosave. The CV is still there after a reload. A live preview shows the new
+  CV beside the form, or behind a button on smaller screens.
 - **Export:** a single-column PDF with selectable text and full Vietnamese support.
 
 ## Setup
@@ -62,7 +63,7 @@ flowchart TD
 | `src/lib/pdf` | Turns positioned PDF text into lines, columns and bullets |
 | `src/lib/cv` | CV schema, validation and storage |
 | `src/lib/cv/parser` | Both parsers and the comparison with the PDF |
-| `src/lib/export` | PDF template |
+| `src/lib/export` | Content of the new CV and its PDF template |
 | `src/app/api` | `parse`, `export` and `health` endpoints |
 | `src/components` | The four steps: upload, review, edit, export |
 
@@ -126,6 +127,11 @@ protected, so a failing check blocks the merge. Vercel deploys every merge to
 
 ## Known limits
 
+- The CV has the six fixed sections above. Other content, such as certificates or
+  awards, goes to unclassified and is not exported unless the user moves it. The
+  app says so before the export.
+- The preview shows the same content as the PDF, but lines and pages can break
+  elsewhere.
 - Accuracy has only been measured on CVs made for this project, not on a set of
   real ones.
 - Scanned CVs are rejected, because there is no OCR.
@@ -142,5 +148,5 @@ protected, so a failing check blocks the merge. Vercel deploys every merge to
 2. Add Playwright tests to CI for the full flow.
 3. Check that the values of an entry come from the same part of the PDF, to catch
    swapped dates and employers.
-4. Add a live preview, a second template and DOCX upload.
+4. Add custom sections, a second template and DOCX upload.
 5. Move request limits to a shared store.
