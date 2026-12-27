@@ -1,18 +1,10 @@
 import type { AiConfig } from "@/lib/ai-config";
 import type { TextLine } from "@/lib/pdf/lines";
+import type { ParseResult } from "../parse-result";
 import type { Cv } from "../schema";
 import { parseWithAi } from "./ai-parser";
 import { findBodySize, parseWithRules } from "./rule-parser";
 import { findMissingLines, findUnsupportedFields } from "./source-check";
-
-export interface ParseResult {
-  cv: Cv;
-  source: "ai" | "rules";
-  /** The AI was asked but failed, so the rules were used instead. */
-  aiFailed: boolean;
-  /** Paths of fields the user should check, such as "experience.0.company". */
-  needsReview: string[];
-}
 
 /** Uses the AI when there is a config, and the rules otherwise. */
 export async function parseCv(
