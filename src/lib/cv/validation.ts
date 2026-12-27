@@ -36,7 +36,7 @@ const link = optional(
 
 const date = optional(
   (value) => DATE_PATTERN.test(value),
-  "Ngày phải có dạng YYYY hoặc YYYY-MM.",
+  "Hãy nhập ngày dạng MM/YYYY hoặc YYYY.",
 );
 
 const dates = { startDate: date, endDate: date };
