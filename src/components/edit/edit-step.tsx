@@ -1,0 +1,125 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { Cv } from "@/lib/cv/schema";
+import { validateCv } from "@/lib/cv/validation";
+import { Button } from "../button";
+import {
+  SECTION_TITLES,
+  SectionEditor,
+  type SectionKey,
+} from "./section-editors";
+import { useAutosave, type SaveStatus } from "./use-autosave";
+
+const STATUS: Record<SaveStatus, { text: string; style: string }> = {
+  saving: { text: "Đang lưu…", style: "text-slate-700" },
+  saved: { text: "✓ Đã lưu", style: "text-green-800" },
+  failed: {
+    text: "Chưa lưu được. Trình duyệt chặn hoặc hết bộ nhớ.",
+    style: "text-red-800",
+  },
+};
+
+export function EditStep({
+  cv,
+  onChange,
+  onRestart,
+}: {
+  cv: Cv;
+  onChange: (cv: Cv) => void;
+  onRestart: () => void;
+}) {
+  const [section, setSection] = useState<SectionKey>("contact");
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const sectionTitleRef = useRef<HTMLHeadingElement>(null);
+  const status = STATUS[useAutosave(cv)];
+  const errors = validateCv(cv);
+
+  useEffect(() => titleRef.current?.focus(), []);
+
+  const sections = (Object.keys(SECTION_TITLES) as SectionKey[]).filter(
+    (key) =>
+      key !== "unclassified" || section === key || cv.unclassified.length > 0,
+  );
+  const countErrors = (key: SectionKey) =>
+    Object.keys(errors).filter((path) => path.startsWith(`${key}.`)).length;
+
+  function openSection(key: SectionKey) {
+    setSection(key);
+    // On a phone the editor is below the list, so bring it into view.
+    sectionTitleRef.current?.focus();
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h2 ref={titleRef} tabIndex={-1} className="text-2xl font-bold">
+            Chỉnh sửa CV
+          </h2>
+          <p className="mt-1 text-slate-700">
+            CV được tự lưu trên trình duyệt này.
+          </p>
+        </div>
+        <Button variant="secondary" onClick={onRestart} className="shrink-0">
+          Tải CV khác
+        </Button>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-[15rem_minmax(0,1fr)]">
+        <nav aria-label="Các mục của CV">
+          <ul className="grid grid-cols-2 gap-2 md:sticky md:top-4 md:grid-cols-1">
+            {sections.map((key) => {
+              const count = countErrors(key);
+              return (
+                <li key={key}>
+                  <button
+                    type="button"
+                    aria-current={key === section ? "true" : undefined}
+                    onClick={() => openSection(key)}
+                    className={`flex h-full min-h-11 w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left ${
+                      key === section
+                        ? "border-blue-700 bg-blue-50 font-semibold text-blue-900"
+                        : "border-slate-300 bg-white hover:bg-slate-100"
+                    }`}
+                  >
+                    {SECTION_TITLES[key]}
+                    {count > 0 && (
+                      <span className="shrink-0 rounded-full bg-red-800 px-2 text-sm font-semibold text-white">
+                        {count}
+                        <span className="sr-only"> lỗi</span>
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        <section aria-labelledby="section-title" className="min-w-0">
+          <div className="sticky top-0 z-10 mb-3 flex min-h-12 flex-wrap items-center justify-between gap-x-4 bg-slate-50 py-2">
+            <h3
+              id="section-title"
+              ref={sectionTitleRef}
+              tabIndex={-1}
+              className="text-xl font-bold"
+            >
+              {SECTION_TITLES[section]}
+            </h3>
+            <p role="status" className={`font-semibold ${status.style}`}>
+              {status.text}
+            </p>
+          </div>
+          <SectionEditor
+            key={section}
+            section={section}
+            cv={cv}
+            onChange={onChange}
+            errors={errors}
+          />
+        </section>
+      </div>
+    </div>
+  );
+}

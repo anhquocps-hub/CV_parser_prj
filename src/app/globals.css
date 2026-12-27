@@ -8,6 +8,8 @@
   html {
     /* Keeps the width when a longer step adds a scrollbar. */
     scrollbar-gutter: stable;
+    /* Keeps focused fields clear of the sticky title in the editor. */
+    scroll-padding-top: 5rem;
   }
 
   body {
