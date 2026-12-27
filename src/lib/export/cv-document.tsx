@@ -87,6 +87,9 @@ const styles = StyleSheet.create({
   bulletText: { flex: 1 },
 });
 
+/** About ten lines. Longer text may continue on the next page. */
+const MAX_UNBROKEN_LENGTH = 1000;
+
 function WebLink({ url }: { url: string }) {
   if (!isLink(url)) return <Text>{url}</Text>;
   const target = /^https?:\/\//i.test(url) ? url : `https://${url}`;
@@ -133,7 +136,12 @@ function Entry({
         {link && <WebLink url={link} />}
       </View>
       {bullets.map((text, index) => (
-        <View key={index} style={styles.bullet}>
+        // A bullet moves to the next page as a whole, unless it is very long.
+        <View
+          key={index}
+          style={styles.bullet}
+          wrap={text.length > MAX_UNBROKEN_LENGTH}
+        >
           <Text style={styles.bulletMark}>•</Text>
           <Text style={styles.bulletText}>{text}</Text>
         </View>
