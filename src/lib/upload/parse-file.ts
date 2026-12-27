@@ -38,10 +38,12 @@ async function requestParse(
       body: JSON.stringify({ lines, useAi }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
+    if (response.status === 413) throw new UploadError("too-long");
+    if (response.status === 429) throw new UploadError("too-many-requests");
     if (!response.ok) throw new Error(`Status ${response.status}`);
     return parseResultSchema.parse(await response.json());
-  } catch {
-    throw new UploadError("network");
+  } catch (error) {
+    throw error instanceof UploadError ? error : new UploadError("network");
   }
 }
 

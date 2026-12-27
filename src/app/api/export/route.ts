@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createRateLimiter } from "@/lib/api/rate-limit";
+import { fail, limitRequests } from "@/lib/api/respond";
 import { cvSchema } from "@/lib/cv/schema";
 import { renderCvPdf } from "@/lib/export/cv-document";
 
@@ -7,16 +9,17 @@ export const maxDuration = 30;
 /** Far more than any CV needs. Protects the server from huge documents. */
 const MAX_BODY_LENGTH = 200_000;
 
+const limiter = createRateLimiter({ limit: 10, windowMs: 60_000 });
+
 const requestSchema = z.object({
   cv: cvSchema,
   language: z.enum(["vi", "en"]),
 });
 
-function fail(status: number, code: string, message: string) {
-  return Response.json({ error: { code, message } }, { status });
-}
-
 export async function POST(request: Request) {
+  const limited = limitRequests(request, limiter);
+  if (limited) return limited;
+
   const text = await request.text();
   if (text.length > MAX_BODY_LENGTH) {
     return fail(413, "too-long", "CV quá dài để xuất PDF.");

@@ -66,7 +66,20 @@ export function buildAiInput(lines: TextLine[]): string {
     .join("\n")
     .replace(ALL_EMAILS, "")
     .replace(ALL_PHONES, "");
-  return `${INSTRUCTIONS}\n\n<cv>\n${text}\n</cv>`;
+  // A CV cannot close the block that marks it as data, because the name of the
+  // tag is new for each request.
+  const tag = `cv-${crypto.randomUUID()}`;
+  return `${INSTRUCTIONS}\n\n<${tag}>\n${text}\n</${tag}>`;
+}
+
+/** The AI may contradict itself. A stated end date wins over "current". */
+function fixCurrent<T extends { endDate: string; isCurrent: boolean }>(
+  entries: T[],
+): T[] {
+  return entries.map((entry) => ({
+    ...entry,
+    isCurrent: entry.isCurrent && entry.endDate === "",
+  }));
 }
 
 function withIds<T>(section: string, entries: T[]): (T & { id: string })[] {
@@ -119,10 +132,10 @@ export async function parseWithAi(
       email: source.match(EMAIL)?.[0] ?? "",
       phone: source.match(PHONE)?.[0] ?? "",
     },
-    experience: withIds("experience", result.experience),
-    education: withIds("education", result.education),
+    experience: withIds("experience", fixCurrent(result.experience)),
+    education: withIds("education", fixCurrent(result.education)),
     skills: withIds("skills", result.skills),
-    projects: withIds("projects", result.projects),
+    projects: withIds("projects", fixCurrent(result.projects)),
     unclassified: [],
   });
 }

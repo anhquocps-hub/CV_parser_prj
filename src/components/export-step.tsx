@@ -16,7 +16,7 @@ const LANGUAGES: Record<CvLanguage, string> = {
   en: "English",
 };
 
-type Status = "idle" | "working" | "done" | "failed";
+type Status = "idle" | "working" | "done" | "failed" | "limited";
 
 function download(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
@@ -50,6 +50,10 @@ export function ExportStep({ cv, onBack }: { cv: Cv; onBack: () => void }) {
         body: JSON.stringify({ cv, language }),
         signal: AbortSignal.timeout(40_000),
       });
+      if (response.status === 429) {
+        setStatus("limited");
+        return;
+      }
       if (!response.ok) throw new Error(`Status ${response.status}`);
       download(await response.blob(), fileName);
       setStatus("done");
@@ -133,6 +137,12 @@ export function ExportStep({ cv, onBack }: { cv: Cv; onBack: () => void }) {
             Đã tạo tệp “{fileName}”. Hãy mở tệp trong thư mục tải xuống để kiểm
             tra.
           </p>
+        )}
+        {status === "limited" && (
+          <div className="rounded-xl border border-red-700 bg-red-50 p-4 text-red-900">
+            <p className="font-semibold">Bạn đã xuất PDF quá nhiều lần.</p>
+            <p>Hãy đợi khoảng một phút rồi thử lại.</p>
+          </div>
         )}
         {status === "failed" && (
           <div className="rounded-xl border border-red-700 bg-red-50 p-4 text-red-900">
