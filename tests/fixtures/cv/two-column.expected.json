@@ -1,0 +1,66 @@
+{
+  "contact": {
+    "fullName": "Lê Thu Hà",
+    "email": "lethuha@example.com",
+    "phone": "0900 000 003",
+    "location": "Đà Nẵng",
+    "links": ["behance.net/lethuha-example"]
+  },
+  "summary": "Nhà thiết kế UI/UX với 2 năm kinh nghiệm thiết kế ứng dụng di động, chú trọng tính dễ dùng và khả năng tiếp cận.",
+  "experience": [
+    {
+      "id": "experience-1",
+      "title": "UI/UX Designer",
+      "company": "Công ty Cổ phần Sao Biển",
+      "location": "",
+      "startDate": "2024-07",
+      "endDate": "",
+      "isCurrent": true,
+      "bullets": [
+        "Thiết kế lại quy trình đặt hàng, giúp tăng 18% tỷ lệ hoàn tất đơn.",
+        "Xây dựng bộ thành phần giao diện dùng chung cho 3 sản phẩm."
+      ]
+    },
+    {
+      "id": "experience-2",
+      "title": "Thực tập sinh Thiết kế",
+      "company": "Studio Nắng Mai",
+      "location": "",
+      "startDate": "2024-01",
+      "endDate": "2024-06",
+      "isCurrent": false,
+      "bullets": ["Thiết kế ấn phẩm truyền thông cho 5 khách hàng."]
+    }
+  ],
+  "education": [
+    {
+      "id": "education-1",
+      "school": "Đại học Mỹ thuật Biển Đông",
+      "degree": "Cử nhân Thiết kế đồ họa",
+      "startDate": "2020",
+      "endDate": "2024",
+      "isCurrent": false,
+      "details": []
+    }
+  ],
+  "skills": [
+    {
+      "id": "skills-1",
+      "category": "",
+      "items": ["Figma", "Adobe Illustrator", "HTML/CSS", "Nghiên cứu người dùng"]
+    }
+  ],
+  "projects": [
+    {
+      "id": "projects-1",
+      "name": "Ứng dụng Đọc sách cho Trẻ em",
+      "role": "",
+      "link": "",
+      "startDate": "2023-03",
+      "endDate": "2023-08",
+      "isCurrent": false,
+      "bullets": ["Phỏng vấn 15 phụ huynh và thiết kế nguyên mẫu trên Figma."]
+    }
+  ],
+  "unclassified": []
+}
