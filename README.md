@@ -98,7 +98,7 @@ The whole app shares one data model,
 | AI parser by default, rules as the fallback | AI copes better with unusual layouts, and the rules made many mistakes on a real CV. They keep the app working without a key or when Gemini fails. | Two parsers to maintain |
 | Read the PDF in the browser | Only the text is sent to the server, not the file (scanned pages are the exception), and Vercel's 4.5 MB request limit does not conflict with the 5 MB upload limit | The PDF library is downloaded by the user |
 | `gemini-3.5-flash-lite` | Answered in 2–3 seconds. Larger Flash models were overloaded or took over 40 seconds in most trials on the free tier. | A smaller model |
-| AI is on, with a way to turn it off | Most users get the better result without a choice to make. Email addresses and phone numbers are removed before sending. | Names and work history go to Google, which may use free-tier content to improve its products. The upload screen does not say this |
+| AI is on, with a way to turn it off | Most users get the better result without a choice to make. Email addresses and phone numbers are removed before sending. | Names and work history go to Google, which may use free-tier content to improve its products. The upload screen names Google Gemini but not this use |
 | Ask before reading scanned pages | An image shows everything, including the email address and phone number that are normally removed | One more click, and one more request to Gemini |
 | Local Storage | No account, no cost, and no CVs stored on a server | The CV stays in one browser |
 | Schema and validation are separate | A CV with a mistyped email can still be shown, saved and fixed | Two sets of rules |

@@ -158,7 +158,8 @@ export function UploadStep({
             Dùng AI phân tích CV
           </span>
           <span id="ai-help" className="mt-1 block text-sm text-slate-700">
-            Nếu bỏ chọn, ứng dụng dùng quy tắc có sẵn và dễ xếp sai mục hơn.
+            Nội dung CV được xử lý bằng Google Gemini. Nếu bỏ chọn, ứng dụng
+            dùng quy tắc có sẵn và dễ xếp sai mục hơn.
           </span>
         </span>
       </label>
