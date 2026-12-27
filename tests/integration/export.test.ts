@@ -89,6 +89,28 @@ describe("PDF to CV to PDF", () => {
     expect(text).toContain("task number 1 of");
     expect(text).toContain("task number 120 of");
   });
+
+  it("keeps a bullet and its text on the same page", async () => {
+    const cv = readExpectedCv("english");
+    // Two-line bullets with changing offsets, so that some reach a page end.
+    cv.experience = Array.from({ length: 14 }, (_, index) => ({
+      ...cv.experience[1],
+      id: `job-${index}`,
+      bullets: Array.from(
+        { length: 6 },
+        () => "A sentence that is long enough to need a second line. ".repeat(3),
+      ),
+    }));
+    const texts = (await exportLines(cv, "en")).map(lineText);
+    expect(texts).not.toContain("•");
+  });
+
+  it("still splits a paragraph that is longer than a page", async () => {
+    const cv = readExpectedCv("english");
+    cv.experience[0].bullets = [`${"Many words here. ".repeat(500)}The end.`];
+    const text = (await exportLines(cv, "en")).map(lineText).join(" ");
+    expect(text).toContain("The end.");
+  });
 });
 
 describe("POST /api/export", () => {
