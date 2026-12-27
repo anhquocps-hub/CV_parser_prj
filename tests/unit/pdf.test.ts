@@ -1,0 +1,91 @@
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { describe, expect, it } from "vitest";
+import { splitColumns } from "@/lib/pdf/columns";
+import { extractLines } from "@/lib/pdf/extract";
+import { buildLines, lineText, type TextItem } from "@/lib/pdf/lines";
+
+function item(text: string, x: number, y: number, width = 100): TextItem {
+  return { text, x, y, width, size: 10, font: "body" };
+}
+
+const EMPTY_PAGE_PDF = `%PDF-1.4
+1 0 obj <</Type/Catalog/Pages 2 0 R>> endobj
+2 0 obj <</Type/Pages/Kids[3 0 R]/Count 1>> endobj
+3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>> endobj
+trailer <</Root 1 0 R>>`;
+
+describe("extractLines", () => {
+  const encode = (text: string) => new TextEncoder().encode(text);
+
+  it("reports a PDF without text, such as a scan", async () => {
+    await expect(
+      extractLines(encode(EMPTY_PAGE_PDF), getDocument),
+    ).rejects.toMatchObject({ code: "no-text" });
+  });
+
+  it("reports a file that is not a PDF", async () => {
+    await expect(
+      extractLines(encode("hello"), getDocument),
+    ).rejects.toMatchObject({ code: "unreadable" });
+  });
+});
+
+describe("buildLines", () => {
+  it("adds spaces by distance and splits cells at wide gaps", () => {
+    const [first] = buildLines(
+      [item("Front", 0, 100, 25), item("end", 25, 100, 15),
+       item("Intern", 43, 100, 30), item("2024", 300, 100, 20)],
+      "body",
+    );
+    expect(first.cells.map((cell) => cell.text)).toEqual([
+      "Frontend Intern",
+      "2024",
+    ]);
+  });
+
+  it("detects a sentence that wraps to the next line", () => {
+    const lines = buildLines(
+      [item("A long sentence that", 0, 100, 195), item("continues here", 0, 88, 70),
+       item("Short", 0, 76, 30), item("Separate", 0, 64, 40)],
+      "body",
+    );
+    expect(lines.map((line) => line.continues)).toEqual([
+      false, true, false, false,
+    ]);
+  });
+
+  it("removes bullet characters", () => {
+    const [first] = buildLines([item("• Built an API", 0, 100)], "body");
+    expect(first.bullet).toBe(true);
+    expect(lineText(first)).toBe("Built an API");
+  });
+});
+
+describe("splitColumns", () => {
+  const rows = Array.from({ length: 8 }, (_, index) => 700 - index * 20);
+
+  it("separates a sidebar and keeps the header on top", () => {
+    const columns = splitColumns(
+      [
+        item("Header across the page", 20, 800, 500),
+        ...rows.map((y) => item("sidebar text", 20, y, 120)),
+        ...rows.map((y) => item("main column text", 220, y, 300)),
+      ],
+      595,
+    );
+    expect(columns.header).toHaveLength(1);
+    expect(columns.left).toHaveLength(8);
+    expect(columns.right).toHaveLength(8);
+  });
+
+  it("does not treat dates on the right as a column", () => {
+    const columns = splitColumns(
+      rows.flatMap((y) => [
+        item("A job title with a longer company name", 20, y, 250),
+        item("2024", 500, y, 40),
+      ]),
+      595,
+    );
+    expect(columns.right).toHaveLength(0);
+  });
+});
