@@ -154,6 +154,42 @@ describe("parseCv", () => {
     });
   });
 
+  describe("when a date is missing from the answer", () => {
+    const complete = readExpectedCv("english");
+    const incomplete = readExpectedCv("english");
+    incomplete.experience[1].startDate = "";
+
+    it("asks once more and names the date", async () => {
+      fetchMock
+        .mockResolvedValueOnce(geminiResponse(incomplete))
+        .mockResolvedValueOnce(geminiResponse(complete));
+      const result = await parseCv(await readSampleLines("english"), AI);
+      expect(result.cv).toEqual(complete);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      const { input } = JSON.parse(String(fetchMock.mock.calls[1][1]?.body));
+      expect(input).toContain('left out these values of the CV: ["2024-09"]');
+    });
+
+    it.each([
+      ["is worse", () => geminiResponse({ ...incomplete, projects: [] })],
+      ["fails", () => new Response("", { status: 429 })],
+    ])("keeps the first answer when the second %s", async (_, second) => {
+      fetchMock
+        .mockResolvedValueOnce(geminiResponse(incomplete))
+        .mockResolvedValueOnce(second());
+      const { cv, source } = await parseCv(await readSampleLines("english"), AI);
+      expect(source).toBe("ai");
+      expect(cv.projects).toEqual(complete.projects);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it("asks only once when nothing is missing", async () => {
+      fetchMock.mockResolvedValue(geminiResponse(complete));
+      await parseCv(await readSampleLines("english"), AI);
+      expect(fetchMock).toHaveBeenCalledOnce();
+    });
+  });
+
   it("tries again when Gemini is overloaded", async () => {
     const expected = readExpectedCv("english");
     fetchMock

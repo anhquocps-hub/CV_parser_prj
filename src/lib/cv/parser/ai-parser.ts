@@ -51,7 +51,8 @@ Rules:
 const ALL_EMAILS = new RegExp(EMAIL.source, "g");
 const ALL_PHONES = new RegExp(PHONE.source, "g");
 
-export function buildAiInput(lines: TextLine[]): string {
+/** `missing` lists values that an earlier answer left out. */
+export function buildAiInput(lines: TextLine[], missing: string[] = []): string {
   const text = lines
     .map((line) => {
       const cells = line.cells.map((cell) => cell.text).join("\t");
@@ -63,7 +64,11 @@ export function buildAiInput(lines: TextLine[]): string {
   // A CV cannot close the block that marks it as data, because the name of the
   // tag is new for each request.
   const tag = `cv-${crypto.randomUUID()}`;
-  return `${INSTRUCTIONS}\n\n<${tag}>\n${text}\n</${tag}>`;
+  const reminder =
+    missing.length > 0
+      ? `\n\nAn earlier answer left out these values of the CV: ${JSON.stringify(missing)}. Put each one where the CV uses it. If it fits no field, leave it out. Still never guess.`
+      : "";
+  return `${INSTRUCTIONS}${reminder}\n\n<${tag}>\n${text}\n</${tag}>`;
 }
 
 /**
@@ -127,8 +132,14 @@ function removeRepeated({ extra, ...main }: z.infer<typeof aiCvSchema>) {
 export async function parseWithAi(
   lines: TextLine[],
   ai: AiConfig,
+  { missing, signal }: { missing?: string[]; signal?: AbortSignal } = {},
 ): Promise<Cv> {
-  const result = await askGemini(ai, buildAiInput(lines), aiCvSchema);
+  const result = await askGemini(
+    ai,
+    buildAiInput(lines, missing),
+    aiCvSchema,
+    signal,
+  );
 
   const source = lines.map(lineText).join("\n");
   // A link at the end of a sentence often keeps its full stop.

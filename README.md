@@ -82,10 +82,12 @@ The whole app shares one data model,
 2. **Extract the fields.** Gemini returns JSON in the shape of the schema. The
    rule-based parser finds headings by keyword and by style, then splits entries
    using dates, bullets and emphasis.
-3. **Check the AI answer.** Zod checks its shape. Then each value is searched for
-   in the PDF, and any that is missing is marked for review. If more than 30% is
-   missing, the AI answer is discarded and the rules are used. The name of an extra
-   section must be a whole line of the PDF, so the AI cannot invent one.
+3. **Check the AI answer.** Zod checks its shape. When dates or links of the PDF are
+   missing, the AI is asked once more with a list of them, and the better answer is
+   kept. Then each value is searched for in the PDF, and any that is not there is
+   marked for review. If that is more than 30%, the AI answer is discarded and the
+   rules are used. The name of an extra section must be a whole line of the PDF, so
+   the AI cannot invent one.
 4. **Look for lost text.** Lines of the PDF that are missing from the result are
    shown as unclassified. This applies to both parsers.
 

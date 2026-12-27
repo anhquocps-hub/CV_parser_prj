@@ -1,5 +1,6 @@
 import { lineText, type TextLine } from "@/lib/pdf/lines";
 import type { Cv } from "../schema";
+import { EMAIL, findLink } from "./contact";
 import { findDates, takeDateRange } from "./dates";
 import { findHeadings } from "./headings";
 
@@ -78,6 +79,27 @@ export function findUnsupportedFields(cv: Cv, lines: TextLine[]): string[] {
  */
 export function isUnreliable(cv: Cv, unsupported: string[]): boolean {
   return unsupported.length > listTexts(cv).length * MAX_UNSUPPORTED_SHARE;
+}
+
+/**
+ * Dates and links of the PDF that are nowhere in the CV. Unlike other texts,
+ * they can be recognised without knowing the layout.
+ */
+export function findMissingValues(cv: Cv, lines: TextLine[]): string[] {
+  const texts = listTexts(cv).map((item) => item.text);
+  const dates = texts.flatMap(findDates);
+  const allText = normalize(texts.join(" "));
+
+  const cells = lines.flatMap((line) => line.cells.map((cell) => cell.text));
+  const missingDates = cells
+    .flatMap(findDates)
+    // "2025" is also covered by "2025-01".
+    .filter((date) => !dates.some((used) => used.startsWith(date)));
+  const missingLinks = cells
+    .flatMap((text) => text.split(/\s*[|•·]\s*/))
+    .map((text) => findLink(text.replace(EMAIL, "").trim()))
+    .filter((link) => link && !allText.includes(normalize(link)));
+  return [...new Set([...missingDates, ...missingLinks])];
 }
 
 /** Text of the PDF that is missing from the CV, line by line. */

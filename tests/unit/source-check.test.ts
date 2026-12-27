@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   findMissingLines,
+  findMissingValues,
   findUnsupportedFields,
 } from "@/lib/cv/parser/source-check";
 import { createEmptyCv } from "@/lib/cv/schema";
@@ -50,6 +51,23 @@ describe("findUnsupportedFields", () => {
     expect(findUnsupportedFields(cv, [line(source)])).toEqual(
       isFound ? [] : ["skills.0.items.0"],
     );
+  });
+});
+
+describe("findMissingValues", () => {
+  it.each(SAMPLE_NAMES)("finds nothing in the correct %s result", async (name) => {
+    const lines = await readSampleLines(name);
+    expect(findMissingValues(readExpectedCv(name), lines)).toEqual([]);
+  });
+
+  it("finds dates and links, but not email addresses or product names", () => {
+    const lines = [
+      line("Developer\t10.2024 – 02.2025"),
+      line("me@example.com | example.com/me"),
+      line("Built with ASP.NET in 2023"),
+    ];
+    const cv = { ...createEmptyCv(), summary: "From 10/2024. Built in 2023" };
+    expect(findMissingValues(cv, lines)).toEqual(["2025-02", "example.com/me"]);
   });
 });
 
