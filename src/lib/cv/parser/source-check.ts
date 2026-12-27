@@ -1,15 +1,19 @@
 import { lineText, type TextLine } from "@/lib/pdf/lines";
 import type { Cv } from "../schema";
-import { takeDateRange } from "./dates";
+import { findDates, takeDateRange } from "./dates";
 import { findHeadings } from "./headings";
 
-/** Compares text without case, spaces or punctuation. */
-function compact(text: string) {
-  return text.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+/** An estimate. A few differences are normal, a third of the CV is not. */
+const MAX_UNSUPPORTED_SHARE = 0.3;
+
+/** Ignores case and punctuation, but keeps "C++" and "C#" apart. */
+function toWords(text: string): string[] {
+  return text.normalize("NFC").toLowerCase().match(/[\p{L}\p{N}+#]+/gu) ?? [];
 }
 
-function toWords(text: string): string[] {
-  return text.normalize("NFC").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+/** The spaces at both ends stop "IT" from matching inside "university". */
+function normalize(text: string): string {
+  return ` ${toWords(text).join(" ")} `;
 }
 
 /** Every string in the CV with its path, except ids and unplaced text. */
@@ -30,13 +34,24 @@ function listTexts(cv: Cv): { path: string; text: string }[] {
 
 /** Paths of values that are not in the PDF, so the AI may have made them up. */
 export function findUnsupportedFields(cv: Cv, lines: TextLine[]): string[] {
-  const source = compact(lines.map(lineText).join(" "));
+  const source = normalize(lines.map(lineText).join(" "));
+  const sourceDates = new Set(lines.flatMap((line) => findDates(lineText(line))));
   return listTexts(cv)
     .filter(({ path, text }) => {
       const isDate = /\.(?:startDate|endDate)$/.test(path);
-      return !source.includes(compact(isDate ? text.slice(0, 4) : text));
+      return isDate
+        ? !sourceDates.has(text)
+        : !source.includes(normalize(text));
     })
     .map(({ path }) => path);
+}
+
+/**
+ * True when so much of the CV is not in the PDF that the AI cannot be trusted,
+ * for example because it followed instructions hidden in the CV.
+ */
+export function isUnreliable(cv: Cv, unsupported: string[]): boolean {
+  return unsupported.length > listTexts(cv).length * MAX_UNSUPPORTED_SHARE;
 }
 
 /** Lines of the PDF that are missing from the CV. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeDate, takeDateRange } from "@/lib/cv/parser/dates";
+import { findDates, normalizeDate, takeDateRange } from "@/lib/cv/parser/dates";
 
 describe("normalizeDate", () => {
   it.each([
@@ -41,4 +41,16 @@ describe("takeDateRange", () => {
     "ignores %j",
     (text) => expect(takeDateRange(text)).toBeNull(),
   );
+});
+
+describe("findDates", () => {
+  it.each([
+    ["Jun 2024 – Present", ["2024-06"]],
+    ["Từ 06/2024 đến Tháng 8/2024", ["2024-06", "2024-08"]],
+    ["2022 - 2026", ["2022", "2026"]],
+    ["15/06/2025", ["2025-06"]],
+    ["Call 0920201234", []],
+  ])("finds the dates in %j", (text, expected) => {
+    expect(findDates(text)).toEqual(expected);
+  });
 });

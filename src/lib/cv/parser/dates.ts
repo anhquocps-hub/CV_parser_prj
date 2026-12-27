@@ -43,6 +43,13 @@ export function normalizeDate(text: string): string {
     : year;
 }
 
+const ALL_DATES = new RegExp(`${START}(?:${DATE})${END}`, "giu");
+
+/** Every date in the text, as "YYYY-MM" or "YYYY". */
+export function findDates(text: string): string[] {
+  return (text.match(ALL_DATES) ?? []).map(normalizeDate);
+}
+
 /** Finds a date range and returns the text without it. */
 export function takeDateRange(
   text: string,
