@@ -155,12 +155,10 @@ export function UploadStep({
         />
         <span>
           <span className="block font-semibold">
-            Dùng Google Gemini để phân tích CV
+            Dùng AI phân tích CV
           </span>
           <span id="ai-help" className="mt-1 block text-sm text-slate-700">
-            Họ tên và nội dung CV sẽ được gửi cho Google, và Google có thể dùng
-            để cải thiện sản phẩm. Email và số điện thoại được bỏ ra trước khi
-            gửi. Nếu bỏ chọn, ứng dụng dùng quy tắc có sẵn và dễ xếp sai mục hơn.
+            Nếu bỏ chọn, ứng dụng dùng quy tắc có sẵn và dễ xếp sai mục hơn.
           </span>
         </span>
       </label>
@@ -198,8 +196,6 @@ export function UploadStep({
             </p>
             <p className="mt-1">
               {UPLOAD_ERRORS["no-text"].help} Bạn cũng có thể để Gemini đọc ảnh.
-              Khi đó Google nhận toàn bộ trang ảnh, kể cả email và số điện
-              thoại.
             </p>
             <div className="mt-3 flex flex-col gap-3 sm:flex-row">
               <Button onClick={() => handleParse("read")}>

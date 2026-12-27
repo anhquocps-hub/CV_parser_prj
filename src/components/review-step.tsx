@@ -100,7 +100,7 @@ export function ReviewStep({
           </h2>
           <p className="mt-1 text-slate-700">
             {source === "ai"
-              ? "Phân tích bằng Google Gemini."
+              ? "Phân tích bằng AI."
               : "Phân tích bằng quy tắc có sẵn."}{" "}
             Hãy so với CV gốc, rồi sửa những chỗ chưa đúng ở bước
             tiếp theo.
@@ -125,7 +125,7 @@ export function ReviewStep({
       )}
       {aiFailed && (
         <Notice>
-          Không dùng được kết quả của Gemini, nên CV được phân tích bằng quy
+          Không dùng được kết quả của AI, nên CV được phân tích bằng quy
           tắc có sẵn và có thể sai nhiều hơn. Bạn có thể đợi vài phút rồi tải
           CV lên lại.
         </Notice>
