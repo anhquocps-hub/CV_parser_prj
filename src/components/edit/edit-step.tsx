@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Cv } from "@/lib/cv/schema";
 import { validateCv } from "@/lib/cv/validation";
 import { Button } from "../button";
+import { CvPreview } from "./cv-preview";
 import {
   SECTION_TITLES,
   SectionEditor,
@@ -32,6 +33,8 @@ export function EditStep({
   onExport: () => void;
 }) {
   const [section, setSection] = useState<SectionKey>("contact");
+  /** Only matters below 1280 px. Wider screens show the form and the preview. */
+  const [showPreview, setShowPreview] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const sectionTitleRef = useRef<HTMLHeadingElement>(null);
   const status = STATUS[useAutosave(cv)];
@@ -52,6 +55,8 @@ export function EditStep({
     sectionTitleRef.current?.focus();
   }
 
+  const formStyle = showPreview ? "hidden xl:block" : "";
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -64,6 +69,13 @@ export function EditStep({
           </p>
         </div>
         <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
+          <Button
+            variant="secondary"
+            className="xl:hidden"
+            onClick={() => setShowPreview(!showPreview)}
+          >
+            {showPreview ? "Sửa tiếp" : "Xem trước"}
+          </Button>
           <Button variant="secondary" onClick={onRestart}>
             Tải CV khác
           </Button>
@@ -71,8 +83,8 @@ export function EditStep({
         </div>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-[15rem_minmax(0,1fr)]">
-        <nav aria-label="Các mục của CV">
+      <div className="grid gap-6 md:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[13rem_minmax(0,1fr)_28rem]">
+        <nav aria-label="Các mục của CV" className={formStyle}>
           <ul className="grid grid-cols-2 gap-2 md:sticky md:top-4 md:grid-cols-1">
             {sections.map((key) => {
               const count = countErrors(key);
@@ -102,7 +114,10 @@ export function EditStep({
           </ul>
         </nav>
 
-        <section aria-labelledby="section-title" className="min-w-0">
+        <section
+          aria-labelledby="section-title"
+          className={`min-w-0 ${formStyle}`}
+        >
           <div className="sticky top-0 z-10 mb-3 flex min-h-12 flex-wrap items-center justify-between gap-x-4 bg-slate-50 py-2">
             <h3
               id="section-title"
@@ -124,6 +139,14 @@ export function EditStep({
             errors={errors}
           />
         </section>
+
+        <div
+          className={
+            showPreview ? "min-w-0 md:col-span-2 xl:col-span-1" : "hidden xl:block"
+          }
+        >
+          <CvPreview cv={cv} section={section} />
+        </div>
       </div>
     </div>
   );

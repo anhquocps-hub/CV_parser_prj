@@ -10,10 +10,10 @@ import {
   View,
 } from "@react-pdf/renderer";
 import type { ReactNode } from "react";
-import { formatDateRange } from "@/lib/cv/format";
 import type { Cv } from "@/lib/cv/schema";
 import { isLink } from "@/lib/cv/validation";
-import { prepareCv, type CvLanguage } from "./prepare";
+import { buildLayout, type CvLayout, type LayoutEntry } from "./layout";
+import type { CvLanguage } from "./prepare";
 
 const FONT = "Be Vietnam Pro";
 const FONT_FOLDER = path.join(process.cwd(), "assets", "fonts");
@@ -34,27 +34,6 @@ Font.registerHyphenationCallback((word) =>
     ? Array.from(word, (string) => ({ string, hyphen: null }))
     : [word],
 );
-
-const TITLES: Record<CvLanguage, Record<string, string>> = {
-  vi: {
-    summary: "Giới thiệu",
-    experience: "Kinh nghiệm làm việc",
-    education: "Học vấn",
-    skills: "Kỹ năng",
-    projects: "Dự án",
-    present: "Hiện tại",
-    role: "Vai trò",
-  },
-  en: {
-    summary: "Summary",
-    experience: "Experience",
-    education: "Education",
-    skills: "Skills",
-    projects: "Projects",
-    present: "Present",
-    role: "Role",
-  },
-};
 
 const styles = StyleSheet.create({
   page: {
@@ -112,19 +91,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Entry({
-  title,
-  dates,
-  subtitle,
-  link,
-  bullets,
-}: {
-  title: string;
-  dates: string;
-  subtitle: string;
-  link?: string;
-  bullets: string[];
-}) {
+function Entry({ title, dates, subtitle, link, bullets }: LayoutEntry) {
   return (
     <View style={styles.entry}>
       <View wrap={false} minPresenceAhead={bullets.length > 0 ? 20 : 0}>
@@ -133,7 +100,7 @@ function Entry({
           {dates !== "" && <Text style={styles.dates}>{dates}</Text>}
         </View>
         {subtitle !== "" && <Text>{subtitle}</Text>}
-        {link && <WebLink url={link} />}
+        {link !== "" && <WebLink url={link} />}
       </View>
       {bullets.map((text, index) => (
         // A bullet moves to the next page as a whole, unless it is very long.
@@ -151,71 +118,34 @@ function Entry({
 }
 
 /** A single-column CV, which is easy to read for people and for software. */
-function CvDocument({ cv, language }: { cv: Cv; language: CvLanguage }) {
-  const { contact } = cv;
-  const titles = TITLES[language];
-  const datesOf = (range: Parameters<typeof formatDateRange>[0]) =>
-    formatDateRange(range, titles.present);
-  const details = [contact.email, contact.phone, contact.location].filter(
-    Boolean,
-  );
-
+function CvDocument({
+  layout,
+  language,
+}: {
+  layout: CvLayout;
+  language: CvLanguage;
+}) {
+  const { name, details, links, sections } = layout;
   return (
     <Document
-      title={contact.fullName ? `CV - ${contact.fullName}` : "CV"}
-      author={contact.fullName}
+      title={name ? `CV - ${name}` : "CV"}
+      author={name}
       language={language}
     >
       <Page size="A4" style={styles.page}>
-        {contact.fullName !== "" && (
-          <Text style={styles.name}>{contact.fullName}</Text>
-        )}
-        {details.length > 0 && (
-          <Text style={styles.contact}>{details.join("  |  ")}</Text>
-        )}
-        {contact.links.map((url, index) => (
+        {name !== "" && <Text style={styles.name}>{name}</Text>}
+        {details !== "" && <Text style={styles.contact}>{details}</Text>}
+        {links.map((url, index) => (
           <WebLink key={index} url={url} />
         ))}
 
-        {cv.summary !== "" && (
-          <Section title={titles.summary}>
-            <Text>{cv.summary}</Text>
-          </Section>
-        )}
-
-        {cv.experience.length > 0 && (
-          <Section title={titles.experience}>
-            {cv.experience.map((job) => (
-              <Entry
-                key={job.id}
-                title={job.title || job.company}
-                dates={datesOf(job)}
-                subtitle={[job.title && job.company, job.location]
-                  .filter(Boolean)
-                  .join(", ")}
-                bullets={job.bullets}
-              />
+        {sections.map(({ key, title, text, entries, groups }) => (
+          <Section key={key} title={title}>
+            {text !== "" && <Text>{text}</Text>}
+            {entries.map((entry) => (
+              <Entry key={entry.id} {...entry} />
             ))}
-          </Section>
-        )}
-
-        {cv.education.length > 0 && (
-          <Section title={titles.education}>
-            {cv.education.map((entry) => (
-              <Entry
-                key={entry.id}
-                title={entry.school || entry.degree}
-                dates={datesOf(entry)}
-                subtitle={entry.school && entry.degree}
-                bullets={entry.details}
-              />
-            ))}
-          </Section>
-        )}
-
-        {cv.skills.length > 0 && (
-          <Section title={titles.skills}>
-            {cv.skills.map((group) => (
+            {groups.map((group) => (
               <Text key={group.id}>
                 {group.category !== "" && (
                   <Text style={styles.strong}>{group.category}: </Text>
@@ -224,26 +154,7 @@ function CvDocument({ cv, language }: { cv: Cv; language: CvLanguage }) {
               </Text>
             ))}
           </Section>
-        )}
-
-        {cv.projects.length > 0 && (
-          <Section title={titles.projects}>
-            {cv.projects.map((project) => (
-              <Entry
-                key={project.id}
-                title={project.name || project.role}
-                dates={datesOf(project)}
-                subtitle={
-                  project.name && project.role
-                    ? `${titles.role}: ${project.role}`
-                    : ""
-                }
-                link={project.link}
-                bullets={project.bullets}
-              />
-            ))}
-          </Section>
-        )}
+        ))}
       </Page>
     </Document>
   );
@@ -251,6 +162,6 @@ function CvDocument({ cv, language }: { cv: Cv; language: CvLanguage }) {
 
 export function renderCvPdf(cv: Cv, language: CvLanguage): Promise<Buffer> {
   return renderToBuffer(
-    <CvDocument cv={prepareCv(cv)} language={language} />,
+    <CvDocument layout={buildLayout(cv, language)} language={language} />,
   );
 }
