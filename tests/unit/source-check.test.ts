@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { findUnsupportedFields } from "@/lib/cv/parser/source-check";
+import {
+  findMissingLines,
+  findUnsupportedFields,
+} from "@/lib/cv/parser/source-check";
 import { createEmptyCv } from "@/lib/cv/schema";
 import { readExpectedCv, SAMPLE_NAMES } from "../fixtures/cv";
 import { line, readSampleLines } from "../helpers";
@@ -29,5 +32,13 @@ describe("findUnsupportedFields", () => {
     expect(findUnsupportedFields(cv, [line(source)])).toEqual(
       isFound ? [] : ["skills.0.items.0"],
     );
+  });
+});
+
+describe("findMissingLines", () => {
+  it("reports a lost text that shares a line with a used one", () => {
+    const cv = { ...createEmptyCv(), summary: "Cut response times by half" };
+    const lines = [line("IELTS 7.0\tCut response times by half")];
+    expect(findMissingLines(cv, lines)).toEqual(["IELTS 7.0"]);
   });
 });

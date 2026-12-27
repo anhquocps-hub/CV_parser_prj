@@ -10,17 +10,27 @@ export interface PageColumns {
 
 const MIN_ROWS = 5;
 const MIN_TEXT_SHARE = 0.15;
+/** From this share on, a side is the main column. */
+const MAIN_TEXT_SHARE = 0.5;
+const EDGE_TOLERANCE = 30;
 
 function textLength(items: TextItem[]) {
   return items.reduce((sum, item) => sum + item.text.length, 0);
 }
 
-/** A real column has rows that share a left edge. Right-aligned dates do not. */
-function isLeftAligned(items: TextItem[]) {
+/**
+ * A real column has rows that share a left edge. Right-aligned dates do not.
+ * The main column may have a second edge, for text to the right of its dates.
+ */
+function isLeftAligned(items: TextItem[], isMain: boolean) {
   const starts = groupIntoRows(items).map((row) => row[0].x);
-  const edge = Math.min(...starts);
-  const aligned = starts.filter((x) => x - edge < 30).length;
-  return aligned / starts.length >= 0.7;
+  const outsideOf = (values: number[]) => {
+    const edge = Math.min(...values);
+    return values.filter((x) => x - edge >= EDGE_TOLERANCE);
+  };
+  let rest = outsideOf(starts);
+  if (isMain) rest = outsideOf(rest);
+  return rest.length / starts.length <= 0.3;
 }
 
 /**
@@ -45,7 +55,7 @@ export function splitColumns(items: TextItem[], pageWidth: number): PageColumns 
       (side) =>
         textLength(side) >= bodyLength * MIN_TEXT_SHARE &&
         groupIntoRows(side).length >= MIN_ROWS &&
-        isLeftAligned(side),
+        isLeftAligned(side, textLength(side) >= bodyLength * MAIN_TEXT_SHARE),
     );
     if (!isSplit) continue;
 

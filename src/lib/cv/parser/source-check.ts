@@ -54,7 +54,7 @@ export function isUnreliable(cv: Cv, unsupported: string[]): boolean {
   return unsupported.length > listTexts(cv).length * MAX_UNSUPPORTED_SHARE;
 }
 
-/** Lines of the PDF that are missing from the CV. */
+/** Text of the PDF that is missing from the CV, line by line. */
 export function findMissingLines(cv: Cv, lines: TextLine[]): string[] {
   const headings = findHeadings(lines);
   // Counts words instead of only knowing them: a school that is also an
@@ -74,18 +74,22 @@ export function findMissingLines(cv: Cv, lines: TextLine[]): string[] {
     return count > 0;
   };
 
+  const isMissing = (text: string) => {
+    // Dates are reformatted and labels such as "Email:" are dropped, so
+    // neither shows whether the text was used.
+    const content = (takeDateRange(text)?.rest ?? text).replace(
+      /^[^:]{1,20}:(?:\s|$)/,
+      "",
+    );
+    const words = toWords(content);
+    const found = words.filter(take).length;
+    return words.length > 0 && found / words.length < 0.6;
+  };
+
+  // Cells are checked one by one, because a line can hold unrelated texts.
   return lines
     .filter((line) => !headings.has(line))
-    .filter((line) => {
-      // Dates are reformatted and labels such as "Email:" are dropped, so
-      // neither shows whether the line was used.
-      const text = line.cells
-        .map((cell) => takeDateRange(cell.text)?.rest ?? cell.text)
-        .join(" ")
-        .replace(/^[^:]{1,20}:\s/, "");
-      const words = toWords(text);
-      const found = words.filter(take).length;
-      return words.length > 0 && found / words.length < 0.6;
-    })
-    .map(lineText);
+    .map((line) => line.cells.map((cell) => cell.text).filter(isMissing))
+    .filter((texts) => texts.length > 0)
+    .map((texts) => texts.join(" "));
 }
