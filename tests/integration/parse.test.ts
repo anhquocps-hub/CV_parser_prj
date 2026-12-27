@@ -37,7 +37,7 @@ describe("POST /api/parse", () => {
     });
   });
 
-  it("uses the AI only when the user agreed", async () => {
+  it("does not use the AI when the user turned it off", async () => {
     vi.stubEnv("GEMINI_API_KEY", "test-key");
     fetchMock.mockResolvedValue(geminiResponse(readExpectedCv("english")));
     const lines = await readSampleLines("english");

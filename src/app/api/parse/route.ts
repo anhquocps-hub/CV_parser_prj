@@ -15,7 +15,7 @@ const limiter = createRateLimiter({ limit: 10, windowMs: 60_000 });
 
 const requestSchema = z.object({
   lines: z.array(textLineSchema).min(1).max(2000),
-  /** True only when the user agreed to send the CV text to Google. */
+  /** False when the user does not want the CV text to go to Google. */
   useAi: z.boolean(),
 });
 

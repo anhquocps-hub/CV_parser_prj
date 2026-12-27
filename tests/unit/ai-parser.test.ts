@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { parseWithAi } from "@/lib/cv/parser/ai-parser";
 import { parseCv } from "@/lib/cv/parser/parse-cv";
 import { readExpectedCv } from "../fixtures/cv";
 import { geminiResponse, line, readSampleLines } from "../helpers";
@@ -78,6 +79,23 @@ describe("parseCv", () => {
     expect(cv.unclassified).toEqual(["TOEIC 800 (2021)"]);
   });
 
+  it("does not use a skill as the name of a group", async () => {
+    const answer = readExpectedCv("english");
+    answer.skills = [
+      { id: "1", category: "Python", items: ["Django"] },
+      { id: "2", category: "Docker", items: ["Git"] },
+      { id: "3", category: "Tools", items: ["Figma"] },
+    ];
+    fetchMock.mockResolvedValue(geminiResponse(answer));
+    const lines = [line("Python, Django"), line("Docker, Git"), line("Tools: Figma")];
+    // The other sections are not in these lines, so only the skills matter.
+    const { skills } = await parseWithAi(lines, AI);
+    expect(skills.map(({ category, items }) => [category, items])).toEqual([
+      ["", ["Python", "Django", "Docker", "Git"]],
+      ["Tools", ["Figma"]],
+    ]);
+  });
+
   it("trusts an end date more than the current flag", async () => {
     const answer = readExpectedCv("english");
     answer.education[0].isCurrent = true;
@@ -98,6 +116,16 @@ describe("parseCv", () => {
       source: "rules",
       aiFailed: true,
     });
+  });
+
+  it("tries again when Gemini is overloaded", async () => {
+    const expected = readExpectedCv("english");
+    fetchMock
+      .mockResolvedValueOnce(new Response("", { status: 503 }))
+      .mockResolvedValueOnce(geminiResponse(expected));
+    const result = await parseCv(await readSampleLines("english"), AI);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(result).toMatchObject({ source: "ai", aiFailed: false });
   });
 
   it("falls back to the rules when the network fails", async () => {

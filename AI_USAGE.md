@@ -5,7 +5,7 @@
 | Tool | Used for |
 | --- | --- |
 | Claude Code | The only AI tool used to build the project: planning, code, tests, debugging, CI, pull requests and documentation |
-| Google Gemini API | Not a development tool. The app calls it to parse CVs when the user agrees. |
+| Google Gemini API | Not a development tool. The app calls it to parse CVs unless the user turns it off. |
 
 Claude Code wrote most of the code and text in this repository, including this
 file. Its commits carry a `Co-Authored-By` line.

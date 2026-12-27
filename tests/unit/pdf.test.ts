@@ -78,6 +78,19 @@ describe("splitColumns", () => {
     expect(columns.right).toHaveLength(8);
   });
 
+  it("splits a sidebar from entries with dates on their left", () => {
+    const columns = splitColumns(
+      rows.flatMap((y, index) => [
+        item("sidebar text", 20, y, 120),
+        ...(index % 4 === 0 ? [item("03/2024", 220, y, 60)] : []),
+        item("a longer description", 300, y - 4, 250),
+      ]),
+      595,
+    );
+    expect(columns.left).toHaveLength(8);
+    expect(columns.right).toHaveLength(10);
+  });
+
   it("does not treat dates on the right as a column", () => {
     const columns = splitColumns(
       rows.flatMap((y) => [

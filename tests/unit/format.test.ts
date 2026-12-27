@@ -33,3 +33,10 @@ describe("parseDateInput", () => {
     }
   });
 });
+
+describe("a range that starts and ends in the same year", () => {
+  it("shows the year once", () => {
+    const range = { startDate: "2023", endDate: "2023", isCurrent: false };
+    expect(formatDateRange(range)).toBe("2023");
+  });
+});
