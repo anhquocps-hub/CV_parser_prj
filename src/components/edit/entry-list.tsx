@@ -18,7 +18,7 @@ interface EntryListProps<T extends { id: string }> {
   ) => ReactNode;
 }
 
-function createId() {
+export function createId() {
   // crypto.randomUUID is missing on plain HTTP, such as a phone on the LAN.
   return `new-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
@@ -128,7 +128,7 @@ export function EntryList<T extends { id: string }>({
                 </Button>
                 <Button
                   variant="secondary"
-                  className="px-3! text-red-800"
+                  className="px-3! text-red-800!"
                   aria-label={`Xóa ${name}`}
                   onClick={() => remove(index)}
                 >

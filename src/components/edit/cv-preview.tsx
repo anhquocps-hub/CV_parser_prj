@@ -41,16 +41,18 @@ export function CvPreview({ cv, section }: { cv: Cv; section: SectionKey }) {
   const pageRef = useRef<HTMLDivElement>(null);
   const language = detectLanguage(cv);
   const { name, details, links, sections } = buildLayout(cv, language);
+  const isShown = sections.some(({ key }) => key === section);
   const isEmpty = !name && !details && links.length === 0 && !sections.length;
 
-  // Brings the part being edited into view. Contact details are at the top.
+  // Brings the part being edited into view, also when it gets its first text.
+  // Contact details are at the top.
   useEffect(() => {
     const page = pageRef.current;
     const target = page?.querySelector<HTMLElement>(
-      `[data-section^="${section}"]`,
+      `[data-section="${CSS.escape(section)}"]`,
     );
     page?.scrollTo({ top: target ? target.offsetTop - 16 : 0 });
-  }, [section]);
+  }, [section, isShown]);
 
   return (
     <section aria-labelledby="preview-title" className="xl:sticky xl:top-4">

@@ -3,24 +3,27 @@
 import type { Cv } from "@/lib/cv/schema";
 import type { CvErrors } from "@/lib/cv/validation";
 import { EntryList } from "./entry-list";
+import { ExtraEditor } from "./extra-editor";
 import { DateRangeFields, LinesField, TextArea, TextField } from "./fields";
 
 const NO_DATES = { startDate: "", endDate: "", isCurrent: false };
 
-export type SectionKey = keyof Cv;
+type FixedKey = Exclude<keyof Cv, "extra">;
 
-export const SECTION_TITLES: Record<SectionKey, string> = {
+/** Each extra section is its own entry in the menu, named after its id. */
+export type SectionKey = FixedKey | `extra-${string}`;
+
+export const SECTION_TITLES: Record<FixedKey, string> = {
   contact: "Thông tin liên hệ",
   summary: "Giới thiệu",
   experience: "Kinh nghiệm",
   education: "Học vấn",
   skills: "Kỹ năng",
   projects: "Dự án",
-  extra: "Mục khác",
   unclassified: "Chưa phân loại",
 };
 
-interface EditorProps<K extends SectionKey> {
+interface EditorProps<K extends FixedKey> {
   value: Cv[K];
   onChange: (value: Cv[K]) => void;
   errors: CvErrors;
@@ -269,34 +272,6 @@ function ProjectsEditor({ value, onChange, errors }: EditorProps<"projects">) {
   );
 }
 
-function ExtraEditor({ value, onChange }: EditorProps<"extra">) {
-  return (
-    <EntryList
-      entries={value}
-      onChange={onChange}
-      noun="mục"
-      titleOf={(section) => section.title}
-      createEntry={(id) => ({ id, title: "", items: [] })}
-      renderFields={(section, _, update) => (
-        <>
-          <TextField
-            label="Tên mục"
-            help="Ví dụ: Chứng chỉ, Giải thưởng, Hoạt động."
-            value={section.title}
-            onChange={(title) => update({ title })}
-          />
-          <LinesField
-            label="Nội dung"
-            help="Mỗi dòng là một gạch đầu dòng."
-            items={section.items}
-            onChange={(items) => update({ items })}
-          />
-        </>
-      )}
-    />
-  );
-}
-
 function UnclassifiedEditor({ value, onChange }: EditorProps<"unclassified">) {
   return (
     <div className="rounded-xl border border-slate-300 bg-white p-4 sm:p-5">
@@ -315,13 +290,16 @@ export function SectionEditor({
   cv,
   onChange,
   errors,
+  isNew,
 }: {
   section: SectionKey;
   cv: Cv;
   onChange: (cv: Cv) => void;
   errors: CvErrors;
+  /** True for an extra section that was just added. */
+  isNew: boolean;
 }) {
-  function props<K extends SectionKey>(key: K): EditorProps<K> {
+  function props<K extends FixedKey>(key: K): EditorProps<K> {
     return {
       value: cv[key],
       onChange: (value) => onChange({ ...cv, [key]: value }),
@@ -342,9 +320,16 @@ export function SectionEditor({
       return <SkillsEditor {...props("skills")} />;
     case "projects":
       return <ProjectsEditor {...props("projects")} />;
-    case "extra":
-      return <ExtraEditor {...props("extra")} />;
     case "unclassified":
       return <UnclassifiedEditor {...props("unclassified")} />;
+    default:
+      return (
+        <ExtraEditor
+          id={section.slice("extra-".length)}
+          sections={cv.extra}
+          onChange={(extra) => onChange({ ...cv, extra })}
+          isNew={isNew}
+        />
+      );
   }
 }

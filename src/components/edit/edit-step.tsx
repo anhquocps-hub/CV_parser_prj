@@ -5,6 +5,8 @@ import type { Cv } from "@/lib/cv/schema";
 import { validateCv } from "@/lib/cv/validation";
 import { Button } from "../button";
 import { CvPreview } from "./cv-preview";
+import { createId } from "./entry-list";
+import { extraTitle } from "./extra-editor";
 import {
   SECTION_TITLES,
   SectionEditor,
@@ -33,6 +35,7 @@ export function EditStep({
   onExport: () => void;
 }) {
   const [section, setSection] = useState<SectionKey>("contact");
+  const [newSection, setNewSection] = useState<SectionKey | null>(null);
   /** Only matters below 1280 px. Wider screens show the form and the preview. */
   const [showPreview, setShowPreview] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -42,17 +45,30 @@ export function EditStep({
 
   useEffect(() => titleRef.current?.focus(), []);
 
-  const sections = (Object.keys(SECTION_TITLES) as SectionKey[]).filter(
-    (key) =>
-      key !== "unclassified" || section === key || cv.unclassified.length > 0,
-  );
+  const { unclassified, ...mainTitles } = SECTION_TITLES;
+  const menu = [
+    ...Object.entries(mainTitles),
+    ...cv.extra.map((extra) => [`extra-${extra.id}`, extraTitle(extra)]),
+  ] as [SectionKey, string][];
+  if (section === "unclassified" || cv.unclassified.length > 0) {
+    menu.push(["unclassified", unclassified]);
+  }
+  const sectionTitle = menu.find(([key]) => key === section)?.[1];
   const countErrors = (key: SectionKey) =>
     Object.keys(errors).filter((path) => path.startsWith(`${key}.`)).length;
 
   function openSection(key: SectionKey) {
     setSection(key);
+    setNewSection(null);
     // On a phone the editor is below the list, so bring it into view.
     sectionTitleRef.current?.focus();
+  }
+
+  function addSection() {
+    const id = createId();
+    onChange({ ...cv, extra: [...cv.extra, { id, title: "", items: [] }] });
+    setSection(`extra-${id}`);
+    setNewSection(`extra-${id}`);
   }
 
   const formStyle = showPreview ? "hidden xl:block" : "";
@@ -86,7 +102,7 @@ export function EditStep({
       <div className="grid gap-6 md:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[13rem_minmax(0,1fr)_28rem]">
         <nav aria-label="Các mục của CV" className={formStyle}>
           <ul className="grid grid-cols-2 gap-2 md:sticky md:top-4 md:grid-cols-1">
-            {sections.map((key) => {
+            {menu.map(([key, title]) => {
               const count = countErrors(key);
               return (
                 <li key={key}>
@@ -100,7 +116,7 @@ export function EditStep({
                         : "border-slate-300 bg-white hover:bg-slate-100"
                     }`}
                   >
-                    {SECTION_TITLES[key]}
+                    <span className="min-w-0 wrap-anywhere">{title}</span>
                     {count > 0 && (
                       <span className="shrink-0 rounded-full bg-red-800 px-2 text-sm font-semibold text-white">
                         {count}
@@ -111,6 +127,15 @@ export function EditStep({
                 </li>
               );
             })}
+            <li>
+              <Button
+                variant="secondary"
+                className="h-full w-full px-3!"
+                onClick={addSection}
+              >
+                + Thêm mục
+              </Button>
+            </li>
           </ul>
         </nav>
 
@@ -123,9 +148,9 @@ export function EditStep({
               id="section-title"
               ref={sectionTitleRef}
               tabIndex={-1}
-              className="text-xl font-bold"
+              className="min-w-0 text-xl font-bold wrap-anywhere"
             >
-              {SECTION_TITLES[section]}
+              {sectionTitle ?? "Mục đã xóa"}
             </h3>
             <p role="status" className={`font-semibold ${status.style}`}>
               {status.text}
@@ -137,6 +162,7 @@ export function EditStep({
             cv={cv}
             onChange={onChange}
             errors={errors}
+            isNew={section === newSection}
           />
         </section>
 
